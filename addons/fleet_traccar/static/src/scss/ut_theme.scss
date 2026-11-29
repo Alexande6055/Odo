@@ -512,3 +512,6 @@
     color: var(--ut-bad-ink);
     font-weight: 700;
 }
+
+// Mosaicos del mapa algo desaturados para que resalten rutas y buses (selector de incidencias).
+.ut-tiles { filter: saturate(.3) brightness(1.06) contrast(.92); }

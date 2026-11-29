@@ -73,6 +73,7 @@ export class IncidentMapPicker extends Component {
         window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 19,
             attribution: "&copy; OpenStreetMap",
+            className: "ut-tiles",
         }).addTo(this.map);
 
         if (hasCoords) {
@@ -148,21 +149,21 @@ export class IncidentMapPicker extends Component {
 }
 
 IncidentMapPicker.template = xml`
-    <div class="card border rounded-3 overflow-hidden shadow-sm my-2">
-        <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center py-2 px-3 gap-2">
-            <div class="d-flex align-items-center gap-2 small">
-                <i class="fa fa-map-marker text-danger"/>
-                <span class="fw-semibold">Selector de Ubicación:</span>
-                <span class="badge bg-secondary font-monospace" t-esc="formattedCoords"/>
-            </div>
-            <div class="d-flex gap-2">
-                <button type="button" class="btn btn-sm btn-outline-light" t-on-click="onCenterAmbato">
-                    <i class="fa fa-crosshairs me-1"/>Ambato / UTA
+    <div class="ut-mapframe my-2">
+        <div class="ut-mapframe__bar">
+            <span class="d-inline-flex align-items-center gap-2">
+                <i class="fa fa-map-marker"/>
+                <strong>Ubicación del evento</strong>
+                <span class="ut-chip ut-chip--idle ut-num" t-esc="formattedCoords"/>
+            </span>
+            <span class="d-inline-flex gap-2">
+                <button type="button" class="btn btn-sm btn-secondary" t-on-click="onCenterAmbato">
+                    <i class="fa fa-crosshairs me-1"/>Centrar en Ambato
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-warning" t-on-click="onClearPoint">
-                    <i class="fa fa-eraser me-1"/>Limpiar
+                <button type="button" class="btn btn-sm btn-secondary" t-on-click="onClearPoint">
+                    <i class="fa fa-eraser me-1"/>Quitar punto
                 </button>
-            </div>
+            </span>
         </div>
         <div t-ref="mapContainer" style="width: 100%; height: 340px; z-index: 1;"/>
     </div>
