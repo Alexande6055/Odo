@@ -1,128 +1,128 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- VISTA ÁRBOL DE INCIDENCIAS -->
+    <!-- LISTA DE INCIDENCIAS -->
     <record id="view_transport_trip_incident_tree" model="ir.ui.view">
         <field name="name">transport.trip.incident.tree</field>
         <field name="model">transport.trip.incident</field>
         <field name="arch" type="xml">
-            <tree string="Incidencias y Desviaciones" 
-                  decoration-danger="severity == 'high'" 
-                  decoration-warning="severity == 'medium'" 
-                  decoration-info="severity == 'low'">
+            <tree string="Incidencias">
                 <field name="timestamp"/>
-                <field name="name"/>
-                <field name="incident_type" widget="badge"/>
-                <field name="severity" widget="badge" 
-                       decoration-danger="severity == 'high'" 
-                       decoration-warning="severity == 'medium'" 
+                <field name="incident_type" string="Tipo" widget="badge"
+                       decoration-warning="incident_type == 'delay'"
+                       decoration-danger="incident_type in ('missed_stop', 'incomplete_trip')"
+                       decoration-info="incident_type == 'route_deviation'"/>
+                <field name="severity" widget="badge"
+                       decoration-danger="severity == 'high'"
+                       decoration-warning="severity == 'medium'"
                        decoration-info="severity == 'low'"/>
-                <field name="trip_id"/>
+                <field name="name"/>
                 <field name="route_id"/>
                 <field name="vehicle_id"/>
-                <field name="stop_id"/>
-                <field name="delay_minutes"/>
-                <field name="deviation_distance"/>
+                <field name="trip_id" optional="show"/>
+                <field name="delay_minutes" string="Retraso (min)" optional="show"/>
+                <field name="deviation_distance" string="Desvío (m)" optional="show"/>
+                <field name="stop_id" optional="hide"/>
             </tree>
         </field>
     </record>
 
-    <!-- VISTA FORMULARIO DE INCIDENCIA -->
+    <!-- FORMULARIO -->
     <record id="view_transport_trip_incident_form" model="ir.ui.view">
         <field name="name">transport.trip.incident.form</field>
         <field name="model">transport.trip.incident</field>
         <field name="arch" type="xml">
-            <form string="Incidencia de Recorrido">
+            <form string="Incidencia">
                 <sheet>
                     <div class="oe_title">
-                        <label for="name" string="Título de la Incidencia"/>
-                        <h1>
-                            <field name="name"/>
-                        </h1>
+                        <h1><field name="name" placeholder="Título de la incidencia"/></h1>
+                        <div class="d-flex flex-wrap gap-2 mt-1">
+                            <field name="incident_type" widget="badge"
+                                   decoration-warning="incident_type == 'delay'"
+                                   decoration-danger="incident_type in ('missed_stop', 'incomplete_trip')"
+                                   decoration-info="incident_type == 'route_deviation'"/>
+                            <field name="severity" widget="badge"
+                                   decoration-danger="severity == 'high'"
+                                   decoration-warning="severity == 'medium'"
+                                   decoration-info="severity == 'low'"/>
+                        </div>
                     </div>
                     <group>
-                        <group string="Clasificación">
+                        <group string="Qué ocurrió">
                             <field name="incident_type"/>
-                            <field name="severity" widget="badge" 
-                                   decoration-danger="severity == 'high'" 
-                                   decoration-warning="severity == 'medium'" 
-                                   decoration-info="severity == 'low'"/>
+                            <field name="severity"/>
                             <field name="timestamp"/>
+                            <field name="delay_minutes"/>
+                            <field name="deviation_distance"/>
                         </group>
-                        <group string="Contexto de Recorrido">
+                        <group string="Dónde ocurrió">
                             <field name="trip_id"/>
                             <field name="route_id"/>
                             <field name="vehicle_id"/>
                             <field name="stop_id"/>
+                            <field name="latitude" optional="show"/>
+                            <field name="longitude" optional="show"/>
                         </group>
                     </group>
-                    <group string="Cuantificación de la Anomalía">
-                        <group>
-                            <field name="delay_minutes"/>
-                            <field name="deviation_distance"/>
-                        </group>
-                        <group>
-                            <field name="latitude"/>
-                            <field name="longitude"/>
-                        </group>
-                    </group>
-                    <group string="Detalles y Justificación">
-                        <field name="description" nolabel="1" placeholder="Descripción detallada del incumplimiento..."/>
+                    <group string="Detalle">
+                        <field name="description" nolabel="1" placeholder="Descripción de lo ocurrido..."/>
                     </group>
                 </sheet>
             </form>
         </field>
     </record>
 
-    <!-- VISTA GRÁFICO DE INCIDENCIAS -->
+    <!-- GRÁFICO -->
     <record id="view_transport_trip_incident_graph" model="ir.ui.view">
         <field name="name">transport.trip.incident.graph</field>
         <field name="model">transport.trip.incident</field>
         <field name="arch" type="xml">
-            <graph string="Análisis de Incidencias por Tipo" type="bar">
+            <graph string="Incidencias por tipo" type="bar" stacked="True">
                 <field name="incident_type"/>
                 <field name="severity"/>
             </graph>
         </field>
     </record>
 
-    <!-- VISTA PIVOT DE INCIDENCIAS -->
+    <!-- PIVOT -->
     <record id="view_transport_trip_incident_pivot" model="ir.ui.view">
         <field name="name">transport.trip.incident.pivot</field>
         <field name="model">transport.trip.incident</field>
         <field name="arch" type="xml">
-            <pivot string="Matriz de Incidencias">
+            <pivot string="Incidencias por ruta y tipo">
                 <field name="route_id" type="row"/>
                 <field name="incident_type" type="col"/>
             </pivot>
         </field>
     </record>
 
-    <!-- VISTA BÚSQUEDA DE INCIDENCIAS -->
+    <!-- BÚSQUEDA -->
     <record id="view_transport_trip_incident_search" model="ir.ui.view">
         <field name="name">transport.trip.incident.search</field>
         <field name="model">transport.trip.incident</field>
         <field name="arch" type="xml">
-            <search string="Buscar Incidencias">
+            <search string="Buscar incidencias">
                 <field name="name"/>
                 <field name="trip_id"/>
                 <field name="route_id"/>
                 <field name="vehicle_id"/>
-                <separator/>
                 <filter string="Retrasos" name="filter_delay" domain="[('incident_type', '=', 'delay')]"/>
-                <filter string="Paradas Omitidas" name="filter_missed" domain="[('incident_type', '=', 'missed_stop')]"/>
-                <filter string="Desviaciones" name="filter_deviation" domain="[('incident_type', '=', 'route_deviation')]"/>
-                <filter string="Alta Severidad" name="filter_high" domain="[('severity', '=', 'high')]"/>
+                <filter string="Paradas omitidas" name="filter_missed" domain="[('incident_type', '=', 'missed_stop')]"/>
+                <filter string="Desvíos de ruta" name="filter_deviation" domain="[('incident_type', '=', 'route_deviation')]"/>
+                <filter string="Pérdidas de señal GPS" name="filter_gps" domain="[('incident_type', '=', 'gps_lost')]"/>
+                <separator/>
+                <filter string="Severidad alta" name="filter_high" domain="[('severity', '=', 'high')]"/>
                 <group expand="0" string="Agrupar por">
-                    <filter string="Tipo de Incidencia" name="group_type" context="{'group_by': 'incident_type'}"/>
+                    <filter string="Tipo" name="group_type" context="{'group_by': 'incident_type'}"/>
                     <filter string="Ruta" name="group_route" context="{'group_by': 'route_id'}"/>
                     <filter string="Vehículo" name="group_vehicle" context="{'group_by': 'vehicle_id'}"/>
                     <filter string="Severidad" name="group_severity" context="{'group_by': 'severity'}"/>
+                    <filter string="Día" name="group_day" context="{'group_by': 'timestamp:day'}"/>
                 </group>
             </search>
         </field>
     </record>
 
-    <!-- VISTA KANBAN DE INCIDENCIAS -->
+    <!-- KANBAN -->
     <record id="view_transport_trip_incident_kanban" model="ir.ui.view">
         <field name="name">transport.trip.incident.kanban</field>
         <field name="model">transport.trip.incident</field>
@@ -135,33 +135,21 @@
                 <field name="route_id"/>
                 <field name="vehicle_id"/>
                 <field name="timestamp"/>
-                <field name="delay_minutes"/>
-                <field name="deviation_distance"/>
                 <templates>
                     <t t-name="kanban-box">
-                        <div class="oe_kanban_global_click p-3 mb-2 shadow-sm border rounded bg-white">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="badge rounded-pill bg-light text-dark border">
-                                    <field name="incident_type" widget="badge"/>
-                                </span>
-                                <field name="severity" widget="badge" 
-                                       decoration-danger="severity == 'high'" 
-                                       decoration-warning="severity == 'medium'" 
-                                       decoration-info="severity == 'low'"/>
+                        <div class="oe_kanban_global_click ut-kcard">
+                            <div class="mb-1">
+                                <span t-if="record.incident_type.raw_value == 'delay'" class="ut-chip ut-chip--warn">Retraso</span>
+                                <span t-if="record.incident_type.raw_value == 'missed_stop'" class="ut-chip ut-chip--bad">Parada omitida</span>
+                                <span t-if="record.incident_type.raw_value == 'incomplete_trip'" class="ut-chip ut-chip--bad">Recorrido incompleto</span>
+                                <span t-if="record.incident_type.raw_value == 'route_deviation'" class="ut-chip ut-chip--dev">Desvío de ruta</span>
+                                <span t-if="record.incident_type.raw_value == 'gps_lost'" class="ut-chip ut-chip--idle">Pérdida de señal GPS</span>
+                                <span t-if="record.incident_type.raw_value == 'other'" class="ut-chip ut-chip--idle">Otra incidencia</span>
                             </div>
-                            <strong class="h6 text-danger d-block mb-1"><field name="name"/></strong>
-                            <div class="text-muted small mb-2">
-                                <i class="fa fa-road me-1 text-primary" title="Ruta"/> <field name="route_id"/><br/>
-                                <i class="fa fa-bus me-1 text-info" title="Vehículo"/> <field name="vehicle_id"/> • <field name="trip_id"/><br/>
-                                <i class="fa fa-clock-o me-1 text-secondary" title="Fecha/Hora"/> <field name="timestamp"/>
-                            </div>
-                            <div class="border-top pt-2 d-flex justify-content-between align-items-center text-muted small">
-                                <span class="text-warning fw-bold">
-                                    <i class="fa fa-clock-o me-1" title="Retraso"/> <field name="delay_minutes"/> min
-                                </span>
-                                <span class="text-danger fw-bold">
-                                    <i class="fa fa-map-marker me-1" title="Desvío"/> <field name="deviation_distance"/> m
-                                </span>
+                            <div class="ut-kcard__title"><field name="name"/></div>
+                            <div class="ut-kcard__sub mt-1">
+                                <field name="route_id"/> · <field name="vehicle_id"/><br/>
+                                <field name="timestamp"/>
                             </div>
                         </div>
                     </t>
@@ -170,12 +158,15 @@
         </field>
     </record>
 
-    <!-- ACCIÓN DE VENTANA -->
+    <!-- ACCIÓN: lista primero (se consulta y filtra), con gráfico y matriz -->
     <record id="action_transport_trip_incident" model="ir.actions.act_window">
-        <field name="name">Registro de Incidencias</field>
+        <field name="name">Incidencias</field>
         <field name="res_model">transport.trip.incident</field>
-        <field name="view_mode">kanban,tree,graph,pivot,form</field>
+        <field name="view_mode">tree,kanban,graph,pivot,form</field>
         <field name="search_view_id" ref="view_transport_trip_incident_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin incidencias registradas.</p>
+            <p>Se generan al evaluar un recorrido: retrasos, paradas omitidas, desvíos y pérdidas de señal GPS.</p>
+        </field>
     </record>
 </odoo>
-

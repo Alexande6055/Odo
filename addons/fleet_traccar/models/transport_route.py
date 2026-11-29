@@ -130,37 +130,6 @@ class TransportRoute(models.Model):
         for route in self:
             route.estimated_distance = round((route.outbound_distance or 0.0) + (route.return_distance or 0.0), 2)
 
-    @api.depends('stop_ids', 'name', 'reference_coordinates', 'return_coordinates')
-    def _compute_route_map_html(self):
-        for route in self:
-            if not route.id:
-                route.route_map_html = '<div class="alert alert-info py-2 px-3 small">Guarde la ruta para activar el diseñador interactivo de trazado y paradas.</div>'
-                continue
-
-            editor_url = f"/transport/route/map_editor/{route.id}"
-            route_title = route.name or 'Trazado Oficial'
-            route.route_map_html = f'''
-                <div class="card shadow-sm border-0 my-2 rounded-3 overflow-hidden">
-                    <div class="card-header text-white d-flex justify-content-between align-items-center py-2 px-3" style="background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge rounded-pill bg-primary px-2 py-1">
-                                <i class="fa fa-pencil me-1"></i>Diseñador Interactivo de Trazado
-                            </span>
-                            <span class="fw-bold text-white small">{route_title}</span>
-                        </div>
-                        <a href="{editor_url}" target="_blank" class="btn btn-sm btn-outline-info text-white">
-                            <i class="fa fa-external-link me-1"></i>Abrir en Pantalla Completa
-                        </a>
-                    </div>
-                    <div class="card-body p-0 position-relative" style="height: 540px; background: #0f172a;">
-                        <iframe src="{editor_url}" 
-                                style="width: 100%; height: 540px; border: none; display: block;" 
-                                allow="geolocation">
-                        </iframe>
-                    </div>
-                </div>
-            '''
-
     def action_open_map_editor(self):
         self.ensure_one()
         return {

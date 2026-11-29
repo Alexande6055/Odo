@@ -63,170 +63,111 @@ class RouteEditorController(http.Controller):
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <style>
+        :root {{ --ink:#16202c; --text:#2b3644; --muted:#5b6776; --line:#e3e8ee; --line-strong:#cdd5df; --bg:#f6f8fa;
+                --brand:#1b4f9c; --brand-weak:#e8f0fb; --brand-press:#164285; --out:#1b4f9c; --ret:#0f8b8d; --ok:#1e9e5a; --bad:#d64545; --bad-weak:#fdeaea; --bad-ink:#9b1f1f; }}
         * {{ margin: 0; padding: 0; box-sizing: border-box; }}
-        body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; height: 100vh; display: flex; flex-direction: column; background: #0f172a; color: #f8fafc; overflow: hidden; }}
-        #toolbar {{
-            background: #1e293b;
-            padding: 8px 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-            border-bottom: 1px solid #334155;
-            z-index: 1000;
-        }}
+        body {{ font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); overflow: hidden; font-size: 13px; }}
+        #toolbar {{ background: #fff; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; border-bottom: 1px solid var(--line); z-index: 1000; }}
         .tool-group {{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }}
-        .btn {{
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 7px 12px;
-            font-size: 12px;
-            font-weight: 600;
-            border-radius: 8px;
-            border: 1px solid transparent;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            user-select: none;
-        }}
-        .btn-outbound {{ background: #1e3a8a; color: #93c5fd; border-color: #3b82f6; }}
-        .btn-outbound:hover {{ background: #1d4ed8; color: white; }}
-        .btn-outbound.active {{ background: #2563eb !important; color: white !important; border-color: #60a5fa !important; box-shadow: 0 0 10px rgba(37,99,235,0.7); }}
-
-        .btn-return {{ background: #7c2d12; color: #fdba74; border-color: #f97316; }}
-        .btn-return:hover {{ background: #c2410c; color: white; }}
-        .btn-return.active {{ background: #ea580c !important; color: white !important; border-color: #fb923c !important; box-shadow: 0 0 10px rgba(234,88,12,0.7); }}
-
-        .btn-success {{ background: #059669; color: white; }}
-        .btn-success:hover {{ background: #047857; }}
-        .btn-outline {{ background: #334155; color: #e2e8f0; border-color: #475569; }}
-        .btn-outline:hover {{ background: #475569; }}
-        .btn-danger {{ background: #dc2626; color: white; }}
-        .btn-danger:hover {{ background: #b91c1c; }}
-
-        .badge {{ padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: bold; background: #334155; color: #cbd5e1; }}
-        .badge-blue {{ background: #1d4ed8; color: white; }}
-        .badge-orange {{ background: #c2410c; color: white; }}
-        .switch-container {{ display: flex; align-items: center; gap: 5px; font-size: 11px; color: #cbd5e1; cursor: pointer; user-select: none; }}
-
-        #subbar {{
-            background: #0f172a;
-            padding: 5px 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            font-size: 11px;
-            color: #94a3b8;
-            border-bottom: 1px solid #1e293b;
-            gap: 15px;
-            flex-wrap: wrap;
-        }}
-        .route-summary-box {{ display: flex; align-items: center; gap: 8px; }}
-
-        #map {{ flex: 1; width: 100%; }}
-        .toast-msg {{
-            position: fixed;
-            top: 75px;
-            right: 20px;
-            z-index: 2000;
-            padding: 10px 16px;
-            border-radius: 8px;
-            color: white;
-            font-size: 12px;
-            font-weight: bold;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-            display: none;
-            animation: slideIn 0.3s ease;
-        }}
-        .toast-success {{ background: #059669; }}
-        .toast-error {{ background: #dc2626; }}
-        @keyframes slideIn {{ from {{ transform: translateX(100%); opacity: 0; }} to {{ transform: translateX(0); opacity: 1; }} }}
-
-        .stop-marker-icon {{
-            background: #10b981;
-            color: white;
-            font-weight: bold;
-            font-size: 10px;
-            border-radius: 50%;
-            border: 2px solid white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-            width: 22px;
-            height: 22px;
-        }}
-        .endpoint-icon {{
-            width: 26px;
-            height: 26px;
-            border-radius: 50%;
-            border: 2px solid white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-weight: bold;
-            font-size: 11px;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.4);
-        }}
-        .out-start {{ background: #16a34a; }}
-        .out-end {{ background: #2563eb; }}
-        .ret-start {{ background: #ea580c; }}
-        .ret-end {{ background: #9333ea; }}
+        .route-title {{ font-weight: 700; font-size: 14px; color: var(--ink); }}
+        .btn {{ display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; font: inherit; font-size: 12px; font-weight: 600; border-radius: 8px; border: 1px solid var(--line-strong); background: #fff; color: var(--text); cursor: pointer; user-select: none; transition: border-color .15s cubic-bezier(.23,1,.32,1), background-color .15s cubic-bezier(.23,1,.32,1), color .15s cubic-bezier(.23,1,.32,1), transform .12s cubic-bezier(.23,1,.32,1); }}
+        .btn:active {{ transform: scale(.97); }}
+        .btn:hover {{ border-color: var(--brand); color: var(--brand); }}
+        .btn:focus-visible, .switch-container input:focus-visible {{ outline: 2px solid var(--brand); outline-offset: 2px; }}
+        .seg {{ display: inline-flex; background: #eef1f5; border-radius: 10px; padding: 3px; gap: 2px; }}
+        .seg .btn {{ border-color: transparent; background: transparent; height: 28px; }}
+        .seg .btn-outbound::before, .seg .btn-return::before {{ content: ""; width: 14px; height: 4px; border-radius: 2px; }}
+        .seg .btn-outbound::before {{ background: var(--out); }}
+        .seg .btn-return::before {{ background: var(--ret); }}
+        .seg .btn-outbound.active {{ background: var(--out); color: #fff; border-color: var(--out); }}
+        .seg .btn-return.active {{ background: var(--ret); color: #fff; border-color: var(--ret); }}
+        .seg .btn.active::before {{ background: #fff; }}
+        .btn-outline.active {{ background: var(--brand-weak); border-color: var(--brand); color: var(--brand); }}
+        .btn-success {{ background: var(--brand); border-color: var(--brand); color: #fff; }}
+        .btn-success:hover {{ background: var(--brand-press); border-color: var(--brand-press); color: #fff; }}
+        .btn-danger {{ color: var(--bad-ink); border-color: #f0c4c4; }}
+        .btn-danger:hover {{ background: var(--bad-weak); border-color: var(--bad); color: var(--bad-ink); }}
+        .switch-container {{ display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text); cursor: pointer; user-select: none; }}
+        .switch-container input {{ width: 16px; height: 16px; accent-color: var(--brand); }}
+        .badge {{ display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #eef1f5; color: var(--text); }}
+        .badge-blue {{ background: var(--brand-weak); color: var(--brand); }}
+        .badge-orange {{ background: #e3f4f4; color: #0b5d5f; }}
+        .dot {{ width: 10px; height: 4px; border-radius: 2px; display: inline-block; }}
+        .badge-blue .dot {{ background: var(--out); }}
+        .badge-orange .dot {{ background: var(--ret); }}
+        #subbar {{ background: #fff; padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); gap: 8px 18px; flex-wrap: wrap; }}
+        .route-summary-box {{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }}
+        .route-summary-box strong {{ color: var(--ink); font-weight: 600; }}
+        .route-summary-box .metric {{ background: #eef1f5; color: var(--text); font-variant-numeric: tabular-nums; }}
+        #map {{ flex: 1; width: 100%; min-height: 0; }}
+        .toast-msg {{ position: fixed; top: 76px; right: 16px; z-index: 2000; max-width: calc(100vw - 32px); padding: 10px 14px; border-radius: 10px; color: #fff; font-size: 12px; font-weight: 600; box-shadow: 0 4px 14px rgba(22,32,44,.3); display: none; animation: slideIn .25s ease-out; }}
+        .toast-success {{ background: #0f6b3a; }}
+        .toast-error {{ background: #9b1f1f; }}
+        @keyframes slideIn {{ from {{ transform: translateY(-8px); opacity: 0; }} to {{ transform: none; opacity: 1; }} }}
+        @media (prefers-reduced-motion: reduce) {{ .toast-msg {{ animation: none; }} .btn {{ transition: none; }} .btn:active {{ transform: none; }} }}
+        .stop-marker-icon {{ background: #fff; color: var(--ink); font-weight: 700; font-size: 11px; border-radius: 50%; border: 3px solid var(--ok); display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(22,32,44,.35); width: 24px; height: 24px; }}
+        .endpoint-icon {{ width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 11px; box-shadow: 0 1px 5px rgba(22,32,44,.4); }}
+        .out-start {{ background: var(--ink); }}
+        .out-end {{ background: var(--out); }}
+        .ret-start {{ background: var(--ink); }}
+        .ret-end {{ background: var(--ret); }}
+        .tiles {{ filter: saturate(.3) brightness(1.06) contrast(.92); }}
+        .leaflet-bar {{ border: 1px solid var(--line) !important; box-shadow: 0 1px 3px rgba(22,32,44,.12) !important; }}
+        @media (max-width: 767px) {{ #subbar {{ font-size: 11px; }} .btn span.lbl {{ display: none; }} }}
     </style>
 </head>
 <body>
     <div id="toolbar">
         <div class="tool-group">
-            <span class="badge badge-blue"><i class="fa fa-route me-1"></i>{route.code}</span>
-            <span style="font-weight: bold; font-size: 13px;">{route.name}</span>
+            <span class="badge badge-blue"><i class="fa fa-route"></i>{route.code}</span>
+            <span class="route-title">{route.name}</span>
         </div>
 
         <div class="tool-group">
-            <!-- Selector de Sentido de Trazado -->
-            <button id="btnTrackOutbound" class="btn btn-outbound active" title="Editar el trazado del tramo de Ida (Salida)">
-                <i class="fa fa-arrow-right"></i> Trazar IDA (Azul)
-            </button>
-            <button id="btnTrackReturn" class="btn btn-return" title="Editar el trazado del tramo de Regreso (Retorno)">
-                <i class="fa fa-arrow-left"></i> Trazar REGRESO (Naranja)
-            </button>
+            <div class="seg" role="group" aria-label="Sentido que se está trazando">
+                <button id="btnTrackOutbound" class="btn btn-outbound active" title="Editar el trazado del tramo de ida">
+                    Ida
+                </button>
+                <button id="btnTrackReturn" class="btn btn-return" title="Editar el trazado del tramo de regreso">
+                    Regreso
+                </button>
+            </div>
 
-            <label class="switch-container ms-2">
-                <input type="checkbox" id="chkAutoRoute" checked style="cursor: pointer;">
-                <span><i class="fa fa-road"></i> Seguir Calles</span>
+            <label class="switch-container">
+                <input type="checkbox" id="chkAutoRoute" checked>
+                <span>Seguir calles</span>
             </label>
             <button id="btnAddStop" class="btn btn-outline" title="Haz clic en el mapa para registrar una parada">
-                <i class="fa fa-flag"></i> Nueva Parada
+                <i class="fa fa-flag"></i><span class="lbl"> Nueva parada</span>
             </button>
             <button id="btnUndo" class="btn btn-outline" title="Deshacer el último punto del trazado activo">
-                <i class="fa fa-undo"></i> Deshacer
+                <i class="fa fa-undo"></i><span class="lbl"> Deshacer</span>
             </button>
             <button id="btnClear" class="btn btn-danger" title="Borrar el trazado del sentido activo">
-                <i class="fa fa-trash"></i> Limpiar
+                <i class="fa fa-trash"></i><span class="lbl"> Limpiar</span>
             </button>
-            <button id="btnSave" class="btn btn-success" title="Guardar ambos trazados, distancias y puntos de origen/destino en Odoo">
-                <i class="fa fa-save"></i> Guardar Rutas
+            <button id="btnSave" class="btn btn-success" title="Guardar ambos trazados, distancias y puntos de origen y destino en Odoo">
+                <i class="fa fa-save"></i> Guardar
             </button>
         </div>
     </div>
 
-    <!-- Barra de Origen / Destino / Distancias de ambos sentidos -->
+    <!-- Origen, destino y distancia de cada sentido -->
     <div id="subbar">
         <div class="route-summary-box">
-            <span class="badge badge-blue">🔵 IDA:</span>
-            <span>Origen: <strong id="lblOriginOut" class="text-white">--</strong></span>
-            <span>➔</span>
-            <span>Destino: <strong id="lblDestOut" class="text-white">--</strong></span>
-            <span class="badge"><span id="txtDistOut">0.00</span> km (<span id="txtPtsOut">0</span> pts)</span>
+            <span class="badge badge-blue"><i class="dot"></i>Ida</span>
+            <span>Origen <strong id="lblOriginOut">--</strong></span>
+            <i class="fa fa-arrow-right"></i>
+            <span>Destino <strong id="lblDestOut">--</strong></span>
+            <span class="badge metric"><span id="txtDistOut">0.00</span> km · <span id="txtPtsOut">0</span> pts</span>
         </div>
 
         <div class="route-summary-box">
-            <span class="badge badge-orange">🟠 REGRESO:</span>
-            <span>Origen: <strong id="lblOriginRet" class="text-white">--</strong></span>
-            <span>➔</span>
-            <span>Destino: <strong id="lblDestRet" class="text-white">--</strong></span>
-            <span class="badge"><span id="txtDistRet">0.00</span> km (<span id="txtPtsRet">0</span> pts)</span>
+            <span class="badge badge-orange"><i class="dot"></i>Regreso</span>
+            <span>Origen <strong id="lblOriginRet">--</strong></span>
+            <i class="fa fa-arrow-right"></i>
+            <span>Destino <strong id="lblDestRet">--</strong></span>
+            <span class="badge metric"><span id="txtDistRet">0.00</span> km · <span id="txtPtsRet">0</span> pts</span>
         </div>
     </div>
 
@@ -263,7 +204,8 @@ class RouteEditorController(http.Controller):
 
         L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
             maxZoom: 19,
-            attribution: '© OpenStreetMap Flota Universitaria'
+            className: 'tiles',
+            attribution: '© OpenStreetMap'
         }}).addTo(map);
 
         function showToast(msg, isError = false) {{
@@ -363,7 +305,7 @@ class RouteEditorController(http.Controller):
             if (pointsOutbound.length === 0) return;
 
             polylineOut = L.polyline(pointsOutbound, {{
-                color: '#2563eb',
+                color: '#1b4f9c',
                 weight: 5,
                 opacity: 0.85,
                 lineCap: 'round',
@@ -378,7 +320,7 @@ class RouteEditorController(http.Controller):
                 iconAnchor: [13, 13]
             }});
             const mStart = L.marker(pointsOutbound[0], {{ icon: iconStart }})
-                .bindPopup('<b>🔵 Origen Ida:</b><br>' + originNameOut)
+                .bindPopup('<b> Origen Ida:</b><br>' + originNameOut)
                 .addTo(map);
             markersOut.push(mStart);
 
@@ -391,7 +333,7 @@ class RouteEditorController(http.Controller):
                     iconAnchor: [13, 13]
                 }});
                 const mEnd = L.marker(pointsOutbound[pointsOutbound.length - 1], {{ icon: iconEnd }})
-                    .bindPopup('<b>🔵 Destino Ida:</b><br>' + destNameOut)
+                    .bindPopup('<b> Destino Ida:</b><br>' + destNameOut)
                     .addTo(map);
                 markersOut.push(mEnd);
             }}
@@ -406,7 +348,7 @@ class RouteEditorController(http.Controller):
             if (pointsReturn.length === 0) return;
 
             polylineRet = L.polyline(pointsReturn, {{
-                color: '#ea580c',
+                color: '#0f8b8d',
                 weight: 5,
                 opacity: 0.85,
                 dashArray: '8, 6', // Distintivo para visualizar fácilmente superposiciones
@@ -422,7 +364,7 @@ class RouteEditorController(http.Controller):
                 iconAnchor: [13, 13]
             }});
             const mStart = L.marker(pointsReturn[0], {{ icon: iconStart }})
-                .bindPopup('<b>🟠 Origen Regreso:</b><br>' + originNameRet)
+                .bindPopup('<b> Origen Regreso:</b><br>' + originNameRet)
                 .addTo(map);
             markersRet.push(mStart);
 
@@ -435,7 +377,7 @@ class RouteEditorController(http.Controller):
                     iconAnchor: [13, 13]
                 }});
                 const mEnd = L.marker(pointsReturn[pointsReturn.length - 1], {{ icon: iconEnd }})
-                    .bindPopup('<b>🟠 Destino Regreso:</b><br>' + destNameRet)
+                    .bindPopup('<b> Destino Regreso:</b><br>' + destNameRet)
                     .addTo(map);
                 markersRet.push(mEnd);
             }}
@@ -487,7 +429,7 @@ class RouteEditorController(http.Controller):
             btnTrackRet.className = 'btn btn-return';
             btnAddStop.className = 'btn btn-outline';
             map.getContainer().style.cursor = 'crosshair';
-            showToast('Modo Activo: 🔵 Trazado de IDA (Línea Azul)');
+            showToast('Modo activo: trazado de IDA (línea azul)');
         }});
 
         btnTrackRet.addEventListener('click', () => {{
@@ -497,7 +439,7 @@ class RouteEditorController(http.Controller):
             btnTrackOut.className = 'btn btn-outbound';
             btnAddStop.className = 'btn btn-outline';
             map.getContainer().style.cursor = 'crosshair';
-            showToast('Modo Activo: 🟠 Trazado de REGRESO (Línea Naranja)');
+            showToast('Modo activo: trazado de REGRESO (línea verde azulada)');
         }});
 
         btnAddStop.addEventListener('click', () => {{
@@ -540,7 +482,7 @@ class RouteEditorController(http.Controller):
                             radius: 50.0
                         }});
                         renderStops();
-                        showToast('✅ Parada ' + data.name + ' guardada');
+                        showToast('Parada ' + data.name + ' guardada');
                     }} else {{
                         showToast('Error: ' + data.message, true);
                     }}
@@ -642,7 +584,7 @@ class RouteEditorController(http.Controller):
                 }});
                 const data = await res.json();
                 if (data.status === 'ok') {{
-                    showToast('✅ ¡Rutas guardadas con éxito! Ida: ' + data.outbound_km + ' km | Regreso: ' + data.return_km + ' km');
+                    showToast('¡Rutas guardadas con éxito! Ida: ' + data.outbound_km + ' km | Regreso: ' + data.return_km + ' km');
                 }} else {{
                     showToast('Error: ' + data.message, true);
                 }}

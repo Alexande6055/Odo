@@ -1,0 +1,617 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T02:26:47Z",
+  "title": "Design System: Transporte UTA",
+  "extensions": {
+    "colorMeta": {
+      "brand-blue": {
+        "role": "primary",
+        "displayName": "Azul UTA",
+        "canonical": "#1b4f9c",
+        "tonalRamp": [
+          "#0b2349",
+          "#123670",
+          "#1b4f9c",
+          "#3b6fb8",
+          "#6b94cc",
+          "#9fb9de",
+          "#cfdcef",
+          "#e8f0fb"
+        ]
+      },
+      "ok": {
+        "role": "secondary",
+        "displayName": "Verde a tiempo",
+        "canonical": "#1e9e5a",
+        "tonalRamp": [
+          "#093d22",
+          "#0f6b3a",
+          "#1e9e5a",
+          "#4bb882",
+          "#7fd0a5",
+          "#aee3c7",
+          "#d2f0e1",
+          "#e6f6ee"
+        ]
+      },
+      "warn": {
+        "role": "secondary",
+        "displayName": "Ambar retraso",
+        "canonical": "#e0a100",
+        "tonalRamp": [
+          "#3d2c00",
+          "#7a5600",
+          "#b88100",
+          "#e0a100",
+          "#f0bf3d",
+          "#f7d777",
+          "#fbe9ae",
+          "#fff5d6"
+        ]
+      },
+      "bad": {
+        "role": "secondary",
+        "displayName": "Rojo parada omitida",
+        "canonical": "#d64545",
+        "tonalRamp": [
+          "#4a0f0f",
+          "#9b1f1f",
+          "#bf3030",
+          "#d64545",
+          "#e47b7b",
+          "#efa6a6",
+          "#f7cccc",
+          "#fdeaea"
+        ]
+      },
+      "dev": {
+        "role": "secondary",
+        "displayName": "Cian desvio",
+        "canonical": "#0e7490",
+        "tonalRamp": [
+          "#052b36",
+          "#0b5566",
+          "#0e7490",
+          "#2b92ad",
+          "#5fb0c5",
+          "#94cad8",
+          "#c4e4ec",
+          "#e0f2f7"
+        ]
+      },
+      "idle": {
+        "role": "neutral",
+        "displayName": "Gris inactivo",
+        "canonical": "#8a94a3",
+        "tonalRamp": [
+          "#1f2630",
+          "#3d4654",
+          "#5b6776",
+          "#8a94a3",
+          "#a9b1bd",
+          "#c6ccd5",
+          "#e0e4ea",
+          "#eef1f5"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#16202c",
+        "tonalRamp": [
+          "#0b1118",
+          "#16202c",
+          "#2b3644",
+          "#46515f",
+          "#5b6776",
+          "#8a94a3",
+          "#cdd5df",
+          "#f6f8fa"
+        ]
+      },
+      "uta-insignia-red": {
+        "role": "tertiary",
+        "displayName": "Rojo insignia UTA",
+        "canonical": "#b3262e",
+        "tonalRamp": [
+          "#3c0a0e",
+          "#6e1419",
+          "#8f1d24",
+          "#b3262e",
+          "#cc5a60",
+          "#df8d91",
+          "#eebfc1",
+          "#f9e3e4"
+        ]
+      },
+      "brand-blue-press": {
+        "role": "primary",
+        "displayName": "Azul UTA pulsado",
+        "canonical": "#164285",
+        "tonalRamp": [
+          "#081a38",
+          "#0e2d5c",
+          "#164285",
+          "#1b4f9c",
+          "#3b6fb8",
+          "#6b94cc",
+          "#a9c0e2",
+          "#dbe6f5"
+        ]
+      },
+      "hero-border": {
+        "role": "neutral",
+        "displayName": "Borde de banda",
+        "canonical": "#d3e2f6",
+        "tonalRamp": [
+          "#6f8fba",
+          "#8aa7cc",
+          "#a3bbd8",
+          "#bacde4",
+          "#c9dbef",
+          "#d3e2f6",
+          "#e0ebf8",
+          "#edf3fb"
+        ]
+      },
+      "scheduled-grey": {
+        "role": "neutral",
+        "displayName": "Gris programado",
+        "canonical": "#b9c3d0",
+        "tonalRamp": [
+          "#4a5563",
+          "#6b7686",
+          "#8a95a5",
+          "#a1acba",
+          "#b9c3d0",
+          "#cad2dc",
+          "#dbe1e8",
+          "#eceff3"
+        ]
+      },
+      "cancelled-grey": {
+        "role": "neutral",
+        "displayName": "Gris cancelado",
+        "canonical": "#dbe1e8",
+        "tonalRamp": [
+          "#6b7686",
+          "#8a95a5",
+          "#a1acba",
+          "#b9c3d0",
+          "#c9d1da",
+          "#dbe1e8",
+          "#e8ecf1",
+          "#f3f5f8"
+        ]
+      },
+      "route-dim": {
+        "role": "neutral",
+        "displayName": "Ruta atenuada",
+        "canonical": "#a9b2bf",
+        "tonalRamp": [
+          "#4a5563",
+          "#667180",
+          "#808b99",
+          "#939dab",
+          "#a9b2bf",
+          "#bcc3ce",
+          "#d0d5dd",
+          "#e4e7ec"
+        ]
+      },
+      "route-1": {
+        "role": "categorical",
+        "displayName": "Ruta 1",
+        "canonical": "#2f6fb8",
+        "tonalRamp": [
+          "#2f6fb8"
+        ]
+      },
+      "route-2": {
+        "role": "categorical",
+        "displayName": "Ruta 2",
+        "canonical": "#8b5e34",
+        "tonalRamp": [
+          "#8b5e34"
+        ]
+      },
+      "route-3": {
+        "role": "categorical",
+        "displayName": "Ruta 3",
+        "canonical": "#6b7a1f",
+        "tonalRamp": [
+          "#6b7a1f"
+        ]
+      },
+      "route-4": {
+        "role": "categorical",
+        "displayName": "Ruta 4",
+        "canonical": "#b45f06",
+        "tonalRamp": [
+          "#b45f06"
+        ]
+      },
+      "route-5": {
+        "role": "categorical",
+        "displayName": "Ruta 5",
+        "canonical": "#4b5563",
+        "tonalRamp": [
+          "#4b5563"
+        ]
+      },
+      "route-6": {
+        "role": "categorical",
+        "displayName": "Ruta 6",
+        "canonical": "#7c3a3a",
+        "tonalRamp": [
+          "#7c3a3a"
+        ]
+      },
+      "route-7": {
+        "role": "categorical",
+        "displayName": "Ruta 7",
+        "canonical": "#0f766e",
+        "tonalRamp": [
+          "#0f766e"
+        ]
+      },
+      "route-8": {
+        "role": "categorical",
+        "displayName": "Ruta 8",
+        "canonical": "#a16207",
+        "tonalRamp": [
+          "#a16207"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Valor KPI",
+        "purpose": "Cifra de la tarjeta KPI, 30 px, tabular."
+      },
+      "headline": {
+        "displayName": "Titulo del panel",
+        "purpose": "Titulo de la pantalla de inicio."
+      },
+      "title": {
+        "displayName": "Titulo de bloque",
+        "purpose": "Titulos de tarjeta y bloque, 15 px."
+      },
+      "board-time": {
+        "displayName": "Horario de pizarra",
+        "purpose": "Hora programada, real y retraso en la tabla operativa, 26 px (20 px bajo 768 px); el dato mas grande de la fila."
+      },
+      "body": {
+        "displayName": "Cuerpo",
+        "purpose": "Listas, navegacion y contenido general."
+      },
+      "label": {
+        "displayName": "Etiqueta",
+        "purpose": "Chips, leyendas, metadatos."
+      },
+      "insignia": {
+        "displayName": "Insignia",
+        "purpose": "10 px / 800, solo la insignia UTA de la barra superior."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "11 px / 600: metadato de parada y encabezados de la tabla operativa."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "13 px / 600: botones, enlaces, titulos de seccion de formulario, nombre de incidencia."
+      },
+      "sub-value": {
+        "displayName": "Sub-valor",
+        "purpose": "16 px / 700: id del bus en curso y sub-valores de tarjeta."
+      },
+      "stat-value": {
+        "displayName": "Valor de resumen",
+        "purpose": "22 px / 650: cifras de resumen en formularios y valor secundario de KPI."
+      },
+      "day-percent": {
+        "displayName": "Porcentaje del dia",
+        "purpose": "40 px / 700, tabular; 32 px bajo 576 px. Cifra principal de la banda del dia."
+      },
+      "empty-label": {
+        "displayName": "Etiqueta de dia vacio",
+        "purpose": "18 px / 600 en gris cuando el dia no tiene recorridos."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgba(22,32,44,0.06), 0 2px 8px rgba(22,32,44,0.04)",
+        "purpose": "Tarjetas, KPI, marco de mapa, hoja de formulario."
+      },
+      {
+        "name": "panel",
+        "value": "0 1px 2px rgba(22,32,44,0.06), 0 4px 14px rgba(22,32,44,0.08)",
+        "purpose": "Paneles flotantes sobre el mapa React."
+      },
+      {
+        "name": "map-pin",
+        "value": "0 0 0 3px #fff, 0 2px 6px rgba(22,32,44,0.35)",
+        "purpose": "Bus y parada sobre el mapa."
+      },
+      {
+        "name": "segment-active",
+        "value": "0 1px 2px rgba(22,32,44,0.12)",
+        "purpose": "Opcion activa del control segmentado."
+      },
+      {
+        "name": "kpi-hover",
+        "value": "0 6px 16px rgba(27,79,156,0.14)",
+        "purpose": "Solo KPI pulsables con cursor fino, junto con borde azul y translateY(-2px)."
+      },
+      {
+        "name": "cluster",
+        "value": "0 0 0 4px rgba(255,255,255,0.9), 0 2px 8px rgba(22,32,44,0.35)",
+        "purpose": "Cumulo de buses."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Curva unica del producto (--ut-ease en Odoo, --ease-out en React)."
+      },
+      {
+        "name": "state-transition",
+        "value": "150ms var(--ut-ease)",
+        "purpose": "Color, borde y fondo de botones, chips, KPI y segmentos."
+      },
+      {
+        "name": "press",
+        "value": "transform 120ms; scale(0.97) botones, chips y segmentos; scale(0.985) tarjetas KPI",
+        "purpose": "Respuesta a la pulsacion."
+      },
+      {
+        "name": "kpi-lift",
+        "value": "translateY(-2px) dentro de @media (hover: hover) and (pointer: fine)",
+        "purpose": "Levantamiento de tarjeta KPI solo con cursor fino."
+      },
+      {
+        "name": "rise",
+        "value": "ut-rise 260ms var(--ut-ease), 45ms de escalonado, una sola vez por contenedor",
+        "purpose": "Unica entrada del panel (8px y opacidad)."
+      },
+      {
+        "name": "popover",
+        "value": "ut-pop 150ms var(--ut-ease), scale 0.97 a 1 desde el origen",
+        "purpose": "Popover del selector de ruta."
+      },
+      {
+        "name": "row-hover",
+        "value": "120ms ease-out",
+        "purpose": "Fondo de la fila de la tabla operativa."
+      },
+      {
+        "name": "fade-in",
+        "value": "180ms ease-out (opacity 0 a 1, translateY 4px a 0)",
+        "purpose": "Entrada de elementos del mapa React."
+      },
+      {
+        "name": "skeleton-pulse",
+        "value": "ut-pulse 1.4s ease-in-out infinite (opacity 1 a 0.55)",
+        "purpose": "Esqueleto de carga; sin degradado."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce elimina entradas, popover, pulso y transformaciones",
+        "purpose": "Nada se anima en acciones frecuentes (filtrar, buscar, actualizar)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "575px"
+      },
+      {
+        "name": "forms-narrow",
+        "value": "767px"
+      },
+      {
+        "name": "rail-collapse",
+        "value": "991px"
+      },
+      {
+        "name": "stack",
+        "value": "1279px"
+      },
+      {
+        "name": "map-app-sm",
+        "value": "639px"
+      },
+      {
+        "name": "board-split",
+        "value": "1760px"
+      }
+    ],
+    "radii": [
+      {
+        "name": "xs",
+        "value": "2px",
+        "purpose": "Muestras de ruta de la leyenda y remates de linea."
+      },
+      {
+        "name": "badge",
+        "value": "4px",
+        "purpose": "Insignia UTA de la barra superior."
+      },
+      {
+        "name": "hero",
+        "value": "14px",
+        "purpose": "Banda principal del dia (.ut-hero)."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tarjeta KPI",
+      "kind": "card",
+      "refersTo": "kpi-card",
+      "description": "Cifra de indicador con tendencia; pulsable para bajar a los registros.",
+      "html": "<button class=\"ds-kpi\" type=\"button\"><span class=\"ds-kpi__label\">Puntualidad</span><span class=\"ds-kpi__value\">92<small>%</small></span><span class=\"ds-kpi__trend\">+3 pts <em>vs periodo previo</em></span></button>",
+      "css": ".ds-kpi{display:flex;flex-direction:column;gap:4px;text-align:left;min-width:180px;background:#fff;border:1px solid #e3e8ee;border-radius:10px;padding:14px 16px;box-shadow:0 1px 2px rgba(22,32,44,.06),0 2px 8px rgba(22,32,44,.04);cursor:pointer;font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans',sans-serif;font-variant-numeric:tabular-nums;transition:border-color 160ms cubic-bezier(.23,1,.32,1),box-shadow 160ms cubic-bezier(.23,1,.32,1),transform 160ms cubic-bezier(.23,1,.32,1)}.ds-kpi:active{transform:scale(.985)}@media (hover:hover) and (pointer:fine){.ds-kpi:hover{border-color:#1b4f9c;transform:translateY(-2px);box-shadow:0 6px 16px rgba(27,79,156,.14)}}.ds-kpi:focus-visible{outline:2px solid #1b4f9c;outline-offset:2px}.ds-kpi__label{font-size:13px;font-weight:600;color:#5b6776}.ds-kpi__value{font-size:30px;font-weight:700;color:#16202c;line-height:1.1;letter-spacing:-.02em}.ds-kpi__value small{font-size:14px;font-weight:600;color:#5b6776;margin-left:3px;letter-spacing:0}.ds-kpi__trend{font-size:12px;font-weight:650;color:#0f6b3a}.ds-kpi__trend em{font-style:normal;font-weight:500;color:#5b6776}"
+    },
+    {
+      "name": "Chip de semaforo",
+      "kind": "chip",
+      "refersTo": "chip-ok",
+      "description": "Estado en pildora: ok, retraso, omitida, desvio, en curso, sin dato.",
+      "html": "<span class=\"ds-chip ds-chip--ok\">A tiempo</span> <span class=\"ds-chip ds-chip--warn\">Retraso</span> <span class=\"ds-chip ds-chip--bad\">Omitida</span> <span class=\"ds-chip ds-chip--dev\">Desvio</span> <span class=\"ds-chip ds-chip--live\">En curso</span> <span class=\"ds-chip\">Sin dato</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;font:600 12px/1 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;white-space:nowrap;background:#eef1f5;color:#5b6776}.ds-chip--ok{background:#e6f6ee;color:#0f6b3a}.ds-chip--warn{background:#fff5d6;color:#7a5600}.ds-chip--bad{background:#fdeaea;color:#9b1f1f}.ds-chip--dev{background:#f0eafb;color:#0b5566}.ds-chip--live{background:#e8f0fb;color:#1b4f9c}"
+    },
+    {
+      "name": "Tabla de salidas",
+      "kind": "custom",
+      "refersTo": "board-time",
+      "description": "Tabla operativa del dia con horarios de 26 px, estilo pizarra; filas en curso con retraso llevan chip ambar.",
+      "html": "<table class=\"ds-board\"><thead><tr><th>Ruta</th><th>Bus</th><th>Programada</th><th>Real</th><th>Retraso</th></tr></thead><tbody><tr><td class=\"ds-board__route\">Ingahurco - Huachi</td><td>Bus 02</td><td class=\"ds-board__time\">07:30</td><td class=\"ds-board__time\">07:41</td><td class=\"ds-board__time ds-board__warn\">11 min</td></tr><tr><td class=\"ds-board__route\">Huachi - Campus</td><td>Bus 04</td><td class=\"ds-board__time\">08:00</td><td class=\"ds-board__time\">08:00</td><td class=\"ds-board__time ds-board__ok\">0</td></tr></tbody></table>",
+      "css": ".ds-board{width:100%;border-collapse:separate;border-spacing:0;font:14px/1.4 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;background:#fff}.ds-board th{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#5b6776;text-align:left;padding:8px 12px;border-bottom:1px solid #e3e8ee}.ds-board td{padding:10px 12px;border-bottom:1px solid #e3e8ee;color:#16202c}.ds-board tbody tr{cursor:pointer;transition:background-color .12s ease-out}.ds-board tbody tr:hover{background:#f6f8fa}.ds-board__route{font-weight:600;white-space:nowrap}.ds-board__time{font-size:26px;font-weight:600;line-height:1.1;letter-spacing:-.02em}.ds-board__warn{color:#7a5600}.ds-board__ok{color:#8a94a3;font-weight:500}"
+    },
+    {
+      "name": "Linea de paradas tipo metro",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "Una linea con una estacion por parada: visitada, retraso, omitida, siguiente, pendiente.",
+      "html": "<div class=\"ds-line\"><ol class=\"ds-line__track\"><li class=\"ds-st ds-st--visited\"><i class=\"ds-st__dot\"></i><span class=\"ds-st__name\">Terminal</span><span class=\"ds-st__meta\">07:30</span></li><li class=\"ds-st ds-st--delayed\"><i class=\"ds-st__dot\"></i><span class=\"ds-st__name\">Plaza</span><span class=\"ds-st__meta\">+6 min</span></li><li class=\"ds-st ds-st--missed\"><i class=\"ds-st__dot\"></i><span class=\"ds-st__name\">Colegio</span><span class=\"ds-st__meta\">Omitida</span></li><li class=\"ds-st ds-st--next\"><i class=\"ds-st__dot\"></i><span class=\"ds-st__name\">Campus</span><span class=\"ds-st__meta\">08:10</span></li></ol></div>",
+      "css": ".ds-line__track{list-style:none;margin:0;padding:6px 0 2px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif}.ds-st{position:relative;padding-top:22px;text-align:center;min-width:0;--seg:#cdd5df}.ds-st::after{content:'';position:absolute;top:7px;left:50%;width:100%;height:4px;background:var(--seg)}.ds-st:last-child::after{display:none}.ds-st__dot{position:absolute;top:0;left:50%;transform:translateX(-50%);width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #cdd5df;z-index:1}.ds-st__name{display:block;font-size:12px;line-height:1.25;color:#2b3644;padding:0 4px}.ds-st__meta{display:block;font-size:11px;color:#5b6776;font-variant-numeric:tabular-nums}.ds-st--visited{--seg:#1e9e5a}.ds-st--visited .ds-st__dot{background:#1e9e5a;border-color:#1e9e5a}.ds-st--delayed{--seg:#e0a100}.ds-st--delayed .ds-st__dot{background:#e0a100;border-color:#e0a100}.ds-st--delayed .ds-st__meta{color:#7a5600;font-weight:600}.ds-st--missed{--seg:#d64545}.ds-st--missed .ds-st__dot{background:#d64545;border-color:#d64545}.ds-st--missed .ds-st__meta{color:#9b1f1f;font-weight:600}.ds-st--missed .ds-st__name{text-decoration:line-through;text-decoration-color:#d64545}.ds-st--next .ds-st__dot{border-color:#1b4f9c}"
+    },
+    {
+      "name": "Boton primario",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Accion principal; el secundario es blanco con borde firme.",
+      "html": "<button class=\"ds-btn ds-btn--primary\">Abrir recorrido</button> <button class=\"ds-btn\">Ver ruta</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:8px;border:1px solid #cdd5df;background:#fff;color:#2b3644;font:600 13px -apple-system,'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;transition:border-color .15s ease-out,background-color .15s ease-out,color .15s ease-out}.ds-btn:hover{border-color:#1b4f9c;color:#1b4f9c}.ds-btn:focus-visible{outline:2px solid #1b4f9c;outline-offset:2px}.ds-btn--primary{background:#1b4f9c;border-color:#1b4f9c;color:#fff}.ds-btn--primary:hover{background:#164285;color:#fff}"
+    },
+    {
+      "name": "Control segmentado",
+      "kind": "custom",
+      "refersTo": "segmented-control",
+      "description": "Selector de periodo (7, 30, 90 dias).",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-seg__btn\">7 dias</button><button class=\"ds-seg__btn is-active\">30 dias</button><button class=\"ds-seg__btn\">90 dias</button></div>",
+      "css": ".ds-seg{display:grid;grid-template-columns:repeat(3,1fr);background:#eef1f5;border-radius:8px;padding:3px;gap:2px;width:240px}.ds-seg__btn{border:0;background:transparent;border-radius:6px;padding:6px 4px;font:600 12px -apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#5b6776;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}.ds-seg__btn:hover{color:#16202c}.ds-seg__btn:focus-visible{outline:2px solid #1b4f9c;outline-offset:2px}.ds-seg__btn.is-active{background:#fff;color:#1b4f9c;box-shadow:0 1px 2px rgba(22,32,44,.12)}"
+    },
+    {
+      "name": "Tarjeta de resumen",
+      "kind": "card",
+      "refersTo": "stat-tile",
+      "description": "Cifra de resumen en formularios; la cifra toma tinta de estado solo si es un estado.",
+      "html": "<div class=\"ds-stat\"><div class=\"ds-stat__label\">Retraso promedio</div><div class=\"ds-stat__value\">6.4<small>min</small></div></div>",
+      "css": ".ds-stat{background:#fff;border:1px solid #e3e8ee;border-radius:10px;padding:10px 14px;width:170px;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif}.ds-stat__label{font-size:12px;color:#5b6776;font-weight:500}.ds-stat__value{font-size:22px;font-weight:650;color:#7a5600;line-height:1.25;font-variant-numeric:tabular-nums}.ds-stat__value small{font-size:12px;font-weight:500;color:#5b6776;margin-left:3px}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Panel flotante del mapa React con filete y 12 px de radio.",
+      "html": "<div class=\"ds-panel\"><strong>Bus 02</strong><span>En curso - 3 de 8 paradas</span></div>",
+      "css": ".ds-panel{display:flex;flex-direction:column;gap:2px;width:220px;padding:12px 14px;background:#fff;border:1px solid #e3e8ee;border-radius:12px;box-shadow:0 1px 2px rgba(22,32,44,.06),0 4px 14px rgba(22,32,44,.08);font:13px/1.4 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#2b3644}.ds-panel strong{color:#16202c;font-size:15px;font-weight:650}"
+    },
+    {
+      "name": "Banda del dia",
+      "kind": "custom",
+      "refersTo": "hero-band",
+      "description": "Banda plana azul tenue con el porcentaje del dia y barra segmentada; cada segmento filtra la tabla.",
+      "html": "<div class=\"ds-hero\"><div class=\"ds-day__big\">87<small>% a tiempo</small></div><div class=\"ds-day__bar\"><button class=\"ds-seg ds-seg--ok\" style=\"flex:6\"></button><button class=\"ds-seg ds-seg--warn\" style=\"flex:2\"></button><button class=\"ds-seg ds-seg--bad\" style=\"flex:1\"></button><button class=\"ds-seg ds-seg--live\" style=\"flex:1\"></button><button class=\"ds-seg ds-seg--idle\" style=\"flex:2\"></button><button class=\"ds-seg ds-seg--muted\" style=\"flex:1\"></button></div></div>",
+      "css": ".ds-hero{display:grid;gap:12px;width:420px;background:#e8f0fb;border:1px solid #d3e2f6;border-radius:14px;padding:18px 20px 16px;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif}.ds-day__big{font-size:40px;line-height:1.05;font-weight:700;color:#16202c;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.ds-day__big small{font-size:14px;font-weight:600;color:#5b6776;letter-spacing:0;margin-left:6px}.ds-day__bar{display:flex;gap:3px;height:16px}.ds-seg{border:0;padding:0;min-width:4px;border-radius:4px;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1)}.ds-seg:active{transform:scaleY(1.05)}.ds-seg:focus-visible{outline:2px solid #1b4f9c;outline-offset:2px}.ds-seg--ok{background:#1e9e5a}.ds-seg--warn{background:#e0a100}.ds-seg--bad{background:#d64545}.ds-seg--live{background:#1b4f9c}.ds-seg--idle{background:#b9c3d0}.ds-seg--muted{background:#dbe1e8}"
+    },
+    {
+      "name": "Chip de filtro",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "Filtro de la tabla; activo con relleno azul UTA.",
+      "html": "<button class=\"ds-fchip\">Todos <b>240</b></button> <button class=\"ds-fchip is-active\">Con retraso <b>31</b></button>",
+      "css": ".ds-fchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;border:1px solid #cdd5df;background:#fff;color:#2b3644;font:600 12px -apple-system,'Segoe UI',Roboto,Arial,sans-serif;cursor:pointer;transition:border-color 150ms cubic-bezier(.23,1,.32,1),background-color 150ms cubic-bezier(.23,1,.32,1),color 150ms cubic-bezier(.23,1,.32,1),transform 120ms cubic-bezier(.23,1,.32,1)}.ds-fchip b{font-weight:700;color:#5b6776;font-variant-numeric:tabular-nums}.ds-fchip:hover{border-color:#1b4f9c;color:#1b4f9c}.ds-fchip:active{transform:scale(.97)}.ds-fchip:focus-visible{outline:2px solid #1b4f9c;outline-offset:2px}.ds-fchip.is-active{background:#1b4f9c;border-color:#1b4f9c;color:#fff}.ds-fchip.is-active b{color:rgba(255,255,255,.85)}"
+    },
+    {
+      "name": "Cumulo de buses",
+      "kind": "custom",
+      "refersTo": "cluster",
+      "description": "Agrupa buses del mapa por encima de 40 vehiculos.",
+      "html": "<div class=\"ds-cluster\">42</div>",
+      "css": ".ds-cluster{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#1b4f9c;color:#fff;font:700 13px -apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 0 0 4px rgba(255,255,255,.9),0 2px 8px rgba(22,32,44,.35)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La Pizarra de Salidas",
+    "overview": "Un panel de operaciones que se lee como la pizarra de una estacion: horarios grandes, estado por parada, un color por significado. Esta hecho para que el coordinador decida en segundos si el servicio cumple, y para que un evaluador siga cada cifra hasta los registros que la originan. Vive dentro de Odoo 16, asi que hereda su tipografia y su estructura y las ordena con una base clara y fria en lugar de reemplazarlas.\n\nLa densidad es media: tarjetas blancas con borde fino sobre un fondo gris azulado muy claro, mucho aire entre bloques (22 px) y poco dentro (10 a 16 px). El color no decora: cada tono del semaforo tiene un unico significado en todo el producto (Odoo, mapa React y editor), y el azul UTA se reserva a la accion y la seleccion.\n\nRechaza el tablero oscuro generico de \"monitoreo GPS\" y el formulario de Odoo sin organizar. No hay gradientes decorativos, vidrio ni sombras duras.",
+    "keyCharacteristics": [
+      "Base clara y fria; un solo acento (azul UTA) para accion y seleccion.",
+      "Semaforo fijo con tinta oscura sobre fondo tenue: legible en proyector y bajo el sol.",
+      "Tipografia de sistema con numeros tabulares en todo dato.",
+      "Horarios y retrasos grandes en la tabla operativa, estilo pizarra.",
+      "Una linea de paradas tipo metro como forma propia del producto.",
+      "Mismo vocabulario visual en Odoo (SCSS) y mapa (Tailwind v4 @theme)."
+    ],
+    "rules": [
+      {
+        "name": "The Un-Significado Rule",
+        "body": "Cada tono del semaforo significa una sola cosa en todo el producto. Verde es a tiempo, ambar es retraso, rojo es omitida, cian es desvio, gris es sin dato. Nunca se reutiliza un tono para decorar o para otro estado.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tinta-Sobre-Tenue Rule",
+        "body": "Un estado se escribe con su tinta oscura sobre su fondo tenue. El tono saturado queda para puntos, conectores, pines y bordes, no para texto pequeno.",
+        "section": "colors"
+      },
+      {
+        "name": "The Azul-Es-Accion Rule",
+        "body": "El azul UTA aparece solo en lo que se puede pulsar o esta seleccionado. Una cifra azul no es un estado.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabulares Rule",
+        "body": "Todo numero usa font-variant-numeric: tabular-nums para que las columnas no bailen.",
+        "section": "typography"
+      },
+      {
+        "name": "The Pizarra Rule",
+        "body": "En la tabla operativa el horario es el protagonista: 26 px, peso 600, mas grande que cualquier otro dato de la fila.",
+        "section": "typography"
+      },
+      {
+        "name": "The Borde-Antes-Que-Sombra Rule",
+        "body": "Toda superficie lleva primero un filete de 1 px; la sombra solo la separa del fondo y nunca supera 14 px de difuminado.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Ruta-No-Es-Estado Rule",
+        "body": "Los ocho tonos de ruta son categoricos y estables por id; nunca se usa un tono del semaforo para identificar una ruta, ni un tono de ruta para un estado. Una ruta seleccionada es siempre azul UTA y las demas se atenuan.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do usar el semaforo con un solo significado: verde a tiempo, ambar retraso, rojo parada omitida, cian desvio, gris sin dato.",
+      "Do escribir los estados con tinta oscura sobre fondo tenue (*-ink sobre *-weak).",
+      "Do reservar el azul UTA (#1b4f9c) a acciones, seleccion y foco.",
+      "Do usar numeros tabulares en cada cifra, y horarios de 26 px en la tabla operativa.",
+      "Do dar a cada tarjeta un filete de 1 px y 10 px de radio; sombra solo la ambiental del vocabulario.",
+      "Do mostrar un indicador sin dato como raya gris, y hacer que cada KPI baje a sus registros.",
+      "Do mantener los mismos valores en ut_theme.scss y en @theme de index.css: si cambia uno, cambia el otro.",
+      "Do usar la curva cubic-bezier(0.23, 1, 0.32, 1), transiciones de 150 a 260 ms, scale(0.97) al pulsar, y respetar prefers-reduced-motion.",
+      "Do marcar los datos simulados como tales; nunca se presentan como reales.",
+      "Do pintar de cian todo lo que sea desvio: chip, KPI Desviaciones y cumplimiento que incumple solo por desvio; el cumplimiento es rojo solo si hubo paradas omitidas.",
+      "Do usar --ut-primary-press (#164285) para el estado pulsado y --ut-uta (#b3262e) solo para la insignia; en React, --color-brand-press.",
+      "Do cargar con un pulso de opacidad, nunca con un degradado animado.",
+      "Do pensar cada lista para cientos de elementos: paginar en servidor, buscar, filtrar y mostrar solo los mas relevantes con un enlace al resto.",
+      "Do dibujar la ruta seleccionada en azul UTA y atenuar las demas a #a9b2bf; agrupar buses en cumulos por encima de 40 vehiculos."
+    ],
+    "donts": [
+      "Don't usar ambar para nada que no sea retraso, ni rojo para el desvio: la desviacion es siempre cian.",
+      "Don't usar el rojo de la insignia UTA (#b3262e) como estado o acento.",
+      "Don't mostrar coordenadas fuera del detalle del vehiculo.",
+      "Don't introducir Inter u otra fuente web, ni cambiar la pila de sistema.",
+      "Don't usar gradientes decorativos, vidrio esmerilado, modo oscuro tipo \"centro de monitoreo\" ni sombras duras con desplazamiento.",
+      "Don't colorear texto pequeno con el tono saturado del semaforo; usar su tinta.",
+      "Don't pintar una cifra de azul para sugerir un estado.",
+      "Don't reemplazar las tarjetas de resumen por tarjetas con degradado.",
+      "Don't animar acciones frecuentes (filtrar, buscar, actualizar), ni levantar tarjetas en pantallas tactiles.",
+      "Don't usar violeta ni purpura en el producto: la desviacion es cian.",
+      "Don't usar un tono de semaforo para identificar una ruta."
+    ]
+  }
+}

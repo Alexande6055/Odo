@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { MarkerClusterGroup } from 'leaflet.markercluster';
 import type { Device, Position, RoutePoint, MapTileLayer, StopPoint } from '../types/traccar';
 import { knotsToKmh } from '../services/traccarApi';
 
@@ -17,20 +18,13 @@ interface MapProps {
   onSelectDevice: (deviceId: number) => void;
 }
 
-// 100% Free OpenStreetMap tile layers (No Google Maps, No API keys required)
-const TILE_SERVERS: Record<MapTileLayer, { url: string; attribution: string }> = {
-  streets: {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  },
-  dark: {
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-  },
-  light: {
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-  },
+// Capas base gratuitas (OpenStreetMap / Esri), sin claves de API. "light" y "dark" (valor
+// heredado de versiones anteriores) usan las calles de OSM suavizadas para destacar rutas y buses.
+const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const TILE_SERVERS: Record<MapTileLayer, { url: string; attribution: string; className?: string }> = {
+  streets: { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM },
+  light: { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM, className: 'ut-tiles' },
+  dark: { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM, className: 'ut-tiles' },
   satellite: {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: '&copy; Esri World Imagery',
@@ -73,11 +67,21 @@ export const Map: React.FC<MapProps> = ({
 
     const initialTiles = L.tileLayer(TILE_SERVERS[tileLayer].url, {
       attribution: TILE_SERVERS[tileLayer].attribution,
+      className: TILE_SERVERS[tileLayer].className,
       maxZoom: 19,
     }).addTo(map);
 
     tileLayerRef.current = initialTiles;
-    markersGroupRef.current = L.layerGroup().addTo(map);
+    // Con muchos buses cercanos se agrupan (con 1 a 3 buses no cambia nada: se separan al acercar).
+    const cluster = new MarkerClusterGroup({
+      maxClusterRadius: 44,
+      showCoverageOnHover: false,
+      disableClusteringAtZoom: 16,
+      iconCreateFunction: (c) =>
+        L.divIcon({ html: `<div class="ut-cluster">${c.getChildCount()}</div>`, className: '', iconSize: [38, 38] }),
+    });
+    map.addLayer(cluster as unknown as L.Layer);
+    markersGroupRef.current = cluster as unknown as L.LayerGroup;
     routeLayerRef.current = L.layerGroup().addTo(map);
     stopsLayerRef.current = L.layerGroup().addTo(map);
 
@@ -133,6 +137,7 @@ export const Map: React.FC<MapProps> = ({
 
     const newTiles = L.tileLayer(TILE_SERVERS[tileLayer].url, {
       attribution: TILE_SERVERS[tileLayer].attribution,
+      className: TILE_SERVERS[tileLayer].className,
       maxZoom: 19,
     }).addTo(map);
 
@@ -171,36 +176,23 @@ export const Map: React.FC<MapProps> = ({
 
       bounds.push([pos.latitude, pos.longitude]);
 
+      const pinState = isOnline ? (isMoving ? 'moving' : 'stopped') : 'offline';
       const iconHtml = `
-        <div class="relative flex items-center justify-center cursor-pointer group">
-          ${isOnline && isMoving ? '<div class="absolute w-12 h-12 rounded-full bg-emerald-500/30 gps-radar-pulse"></div>' : ''}
-          ${isSelected ? '<div class="absolute w-14 h-14 rounded-full border-2 border-cyan-400 animate-ping opacity-40"></div>' : ''}
-          
-          <div class="relative flex items-center justify-center w-10 h-10 rounded-full shadow-xl transition-transform duration-200 group-hover:scale-110 ${
-            isSelected 
-              ? 'bg-cyan-500 border-2 border-white ring-4 ring-cyan-500/40 text-white' 
-              : isOnline
-                ? isMoving 
-                  ? 'bg-emerald-600 border-2 border-white text-white' 
-                  : 'bg-amber-500 border-2 border-white text-white'
-                : 'bg-slate-700 border-2 border-slate-500 text-slate-300'
-          }">
-            <svg class="w-5 h-5" style="transform: rotate(${course}deg);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19V5m0 0l-4 4m4-4l4 4" />
+        <div class="relative flex items-center justify-center cursor-pointer">
+          <div class="ut-bus-pin" data-state="${pinState}" data-selected="${isSelected}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${course}deg)">
+              <path d="M12 19V5m0 0l-4 4m4-4l4 4" />
             </svg>
           </div>
-
-          <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-md bg-slate-900/90 text-[11px] font-semibold text-slate-100 shadow border border-slate-700 pointer-events-none">
-            ${device?.name || `Dispositivo ${pos.deviceId}`}
-          </div>
+          <div class="ut-bus-label">${device?.name || `Dispositivo ${pos.deviceId}`}</div>
         </div>
       `;
 
       const customIcon = L.divIcon({
         html: iconHtml,
         className: 'vehicle-marker-wrapper',
-        iconSize: [40, 40],
-        iconAnchor: [20, 20],
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
       });
 
       const marker = L.marker([pos.latitude, pos.longitude], { icon: customIcon });
@@ -210,37 +202,21 @@ export const Map: React.FC<MapProps> = ({
       });
 
       const popupContent = `
-        <div class="p-3.5 text-slate-100 font-sans min-w-[210px]">
-          <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700">
-            <span class="font-bold text-sm tracking-wide text-white">${device?.name || 'Vehículo'}</span>
-            <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full ${
-              isOnline ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-slate-700 text-slate-400'
-            }">
-              ${isOnline ? (isMoving ? 'En Movimiento' : 'Detenido') : 'Offline'}
-            </span>
+        <div style="padding:12px 14px;min-width:200px;font-size:12px;color:#2b3644">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+            <strong style="font-size:14px;color:#16202c">${device?.name || 'Vehículo'}</strong>
+            <span class="ut-chip" data-tone="${isOnline && isMoving ? 'ok' : 'idle'}">${isOnline ? (isMoving ? 'En movimiento' : 'Detenido') : 'Sin conexión'}</span>
           </div>
-          <div class="space-y-1.5 text-xs text-slate-300">
-            <div class="flex justify-between">
-              <span class="text-slate-400">Velocidad:</span>
-              <span class="font-semibold text-cyan-400 text-sm">${speedKmh} km/h</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">Rumbo:</span>
-              <span>${course}°</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">IMEI:</span>
-              <span class="font-mono text-[11px]">${device?.uniqueId || 'N/A'}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">Última señal:</span>
-              <span class="text-[11px]">${pos.fixTime ? new Date(pos.fixTime).toLocaleTimeString() : 'Reciente'}</span>
-            </div>
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px">
+            <span style="color:#5b6776">Velocidad</span><b style="text-align:right">${speedKmh} km/h</b>
+            <span style="color:#5b6776">Rumbo</span><b style="text-align:right">${Math.round(course)}°</b>
+            <span style="color:#5b6776">IMEI</span><b style="text-align:right">${device?.uniqueId || 'N/D'}</b>
+            <span style="color:#5b6776">Última señal</span><b style="text-align:right">${pos.fixTime ? new Date(pos.fixTime).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }) : 'reciente'}</b>
           </div>
         </div>
       `;
 
-      marker.bindPopup(popupContent, { className: 'custom-leaflet-popup' });
+      marker.bindPopup(popupContent, { className: 'ut-popup' });
       markersGroup.addLayer(marker);
     });
 
@@ -266,17 +242,17 @@ export const Map: React.FC<MapProps> = ({
     const latLngs: L.LatLngExpression[] = route.map((pt) => [pt.latitude, pt.longitude]);
 
     const routeOutline = L.polyline(latLngs, {
-      color: '#0891b2',
-      weight: 7,
-      opacity: 0.5,
+      color: '#ffffff',
+      weight: 9,
+      opacity: 0.95,
       lineCap: 'round',
       lineJoin: 'round',
     });
 
     const routeLine = L.polyline(latLngs, {
-      color: '#06b6d4',
-      weight: 4,
-      opacity: 0.9,
+      color: '#1b4f9c',
+      weight: 5,
+      opacity: 0.95,
       lineCap: 'round',
       lineJoin: 'round',
     });
@@ -287,33 +263,25 @@ export const Map: React.FC<MapProps> = ({
     // Start Pin (Green)
     const startPt = route[0];
     const startIcon = L.divIcon({
-      html: `
-        <div class="w-6 h-6 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center shadow-lg text-[10px] font-bold text-white">
-          A
-        </div>
-      `,
+      html: `<div class="ut-end-pin">A</div>`,
       className: 'route-start-marker',
       iconSize: [24, 24],
       iconAnchor: [12, 12],
     });
     const startMarker = L.marker([startPt.latitude, startPt.longitude], { icon: startIcon });
-    startMarker.bindPopup('<b class="text-xs">Punto Inicial del Recorrido</b>', { className: 'custom-leaflet-popup' });
+    startMarker.bindPopup('<div style="padding:8px 12px;font-size:12px"><b>Inicio del recorrido</b></div>', { className: 'ut-popup' });
     routeLayer.addLayer(startMarker);
 
     // End Pin (Red/Flag)
     const endPt = route[route.length - 1];
     const endIcon = L.divIcon({
-      html: `
-        <div class="w-6 h-6 rounded-full bg-rose-500 border-2 border-white flex items-center justify-center shadow-lg text-[10px] font-bold text-white">
-          B
-        </div>
-      `,
+      html: `<div class="ut-end-pin">B</div>`,
       className: 'route-end-marker',
       iconSize: [24, 24],
       iconAnchor: [12, 12],
     });
     const endMarker = L.marker([endPt.latitude, endPt.longitude], { icon: endIcon });
-    endMarker.bindPopup('<b class="text-xs">Punto Final del Recorrido</b>', { className: 'custom-leaflet-popup' });
+    endMarker.bindPopup('<div style="padding:8px 12px;font-size:12px"><b>Fin del recorrido</b></div>', { className: 'ut-popup' });
     routeLayer.addLayer(endMarker);
 
     if (autoCenter && playbackIndex === null) {
@@ -337,58 +305,30 @@ export const Map: React.FC<MapProps> = ({
       bounds.push([stop.lat, stop.lon]);
 
       const seqNum = stop.seq || index + 1;
-      let statusColor = 'bg-cyan-500';
-      let statusBadge = 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40';
-      let statusText = 'Programada';
-
-      if (stop.status === 'visited') {
-        statusColor = 'bg-emerald-500';
-        statusBadge = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
-        statusText = 'Cumplida a Tiempo';
-      } else if (stop.status === 'delayed') {
-        statusColor = 'bg-amber-500';
-        statusBadge = 'bg-amber-500/20 text-amber-300 border-amber-500/40';
-        statusText = `Con Retraso (${stop.delay || 0} min)`;
-      } else if (stop.status === 'missed') {
-        statusColor = 'bg-rose-500';
-        statusBadge = 'bg-rose-500/20 text-rose-300 border-rose-500/40';
-        statusText = 'Parada Omitida';
-      }
+      const status = stop.status || 'pending';
+      const statusText =
+        status === 'visited' ? 'A tiempo' : status === 'delayed' ? `Con retraso (${stop.delay || 0} min)` : status === 'missed' ? 'Parada omitida' : 'Pendiente';
+      const tone = status === 'visited' ? 'ok' : status === 'delayed' ? 'warn' : status === 'missed' ? 'bad' : 'idle';
 
       const stopIcon = L.divIcon({
-        html: `
-          <div class="relative flex items-center justify-center">
-            <div class="w-7 h-7 rounded-full ${statusColor} border-2 border-white shadow-xl flex items-center justify-center text-xs font-bold text-white hover:scale-125 transition-transform duration-200">
-              ${seqNum}
-            </div>
-            <div class="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap px-1.5 py-0.2 rounded bg-slate-900/90 text-[10px] text-slate-200 border border-slate-700 shadow pointer-events-none">
-              ${stop.name}
-            </div>
-          </div>
-        `,
+        html: `<div class="ut-stop-pin" data-status="${status}">${seqNum}</div>`,
         className: 'university-stop-marker',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
+        iconSize: [26, 26],
+        iconAnchor: [13, 13],
       });
 
       const marker = L.marker([stop.lat, stop.lon], { icon: stopIcon });
 
       const popupHtml = `
-        <div class="p-3 text-slate-100 font-sans min-w-[200px]">
-          <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-700">
-            <span class="font-bold text-sm text-cyan-400">${seqNum}. ${stop.name}</span>
-          </div>
-          <div class="space-y-1 text-xs">
-            <span class="inline-block px-2 py-0.5 text-[10px] font-semibold rounded-full border ${statusBadge} mb-1">
-              ${statusText}
-            </span>
-            ${stop.schedTime ? `<div class="text-slate-300">Horario previsto: <b class="text-white">${stop.schedTime}</b></div>` : ''}
-            ${stop.actualTime ? `<div class="text-slate-300">Llegada real: <b class="text-emerald-400">${stop.actualTime}</b></div>` : ''}
-          </div>
+        <div style="padding:12px 14px;min-width:200px;font-size:12px;color:#2b3644">
+          <strong style="display:block;margin-bottom:6px;font-size:13px;color:#16202c">${seqNum}. ${stop.name}</strong>
+          <span class="ut-chip" data-tone="${tone}">${statusText}</span>
+          ${stop.schedTime ? `<div style="margin-top:6px">Prevista <b>${stop.schedTime}</b></div>` : ''}
+          ${stop.actualTime ? `<div>Llegada real <b>${stop.actualTime}</b></div>` : ''}
         </div>
       `;
 
-      marker.bindPopup(popupHtml, { className: 'custom-leaflet-popup' });
+      marker.bindPopup(popupHtml, { className: 'ut-popup' });
       stopsLayer.addLayer(marker);
     });
 
@@ -415,23 +355,20 @@ export const Map: React.FC<MapProps> = ({
 
     const playbackIconHtml = `
       <div class="relative flex items-center justify-center">
-        <div class="absolute w-14 h-14 rounded-full bg-amber-400/30 animate-ping"></div>
-        <div class="relative w-11 h-11 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-400 border-2 border-white shadow-2xl flex items-center justify-center text-slate-900">
-          <svg class="w-6 h-6 transform transition-transform duration-100" style="transform: rotate(${currentPoint.course}deg);" fill="currentColor" viewBox="0 0 24 24">
+        <div class="ut-play-pin">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="transform: rotate(${currentPoint.course}deg)">
             <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
           </svg>
         </div>
-        <div class="absolute -top-7 px-2 py-0.5 rounded-full bg-amber-500 text-[11px] font-bold text-slate-950 shadow-md">
-          ${currentPoint.speed} km/h
-        </div>
+        <div class="ut-play-speed">${currentPoint.speed} km/h</div>
       </div>
     `;
 
     const playbackIcon = L.divIcon({
       html: playbackIconHtml,
       className: 'playback-active-marker',
-      iconSize: [44, 44],
-      iconAnchor: [22, 22],
+      iconSize: [40, 40],
+      iconAnchor: [20, 20],
     });
 
     if (!playbackMarkerRef.current) {
@@ -477,25 +414,12 @@ export const Map: React.FC<MapProps> = ({
     <div className="relative w-full h-full flex-1 min-h-[350px]">
       <div ref={mapContainerRef} className="absolute inset-0 w-full h-full" />
 
-      {/* Floating Modern Map Legend */}
-      <div className="absolute bottom-4 left-4 z-[900] glass-panel px-3 py-1.5 rounded-xl text-[10px] text-slate-300 border border-slate-700/60 shadow-lg flex flex-wrap items-center gap-2.5 pointer-events-auto backdrop-blur-md select-none">
-        <span className="font-bold text-slate-200 uppercase tracking-wider text-[9px] text-cyan-400">Leyenda:</span>
-        <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-sm" />
-          <span>Bus Online / Ok</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-amber-400 shadow-sm" />
-          <span>Retraso (&gt;5m)</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-rose-500 shadow-sm" />
-          <span>Omitida</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <span className="w-3 h-1 rounded bg-cyan-400 shadow-sm" />
-          <span>Ruta</span>
-        </div>
+      {/* Leyenda */}
+      <div className="ut-panel pointer-events-auto absolute bottom-4 left-3 z-[900] flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-xs text-text max-sm:hidden">
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-ok" aria-hidden />A tiempo</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-warn" aria-hidden />Retraso</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-bad" aria-hidden />Omitida</span>
+        <span className="flex items-center gap-1.5"><span className="h-1 w-4 rounded bg-brand" aria-hidden />Recorrido</span>
       </div>
     </div>
   );

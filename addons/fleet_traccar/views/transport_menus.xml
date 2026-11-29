@@ -1,69 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- MENÚ PRINCIPAL RAÍZ: Transporte Universitario -->
+    <!-- Aplicación: Transporte Universitario. Un solo nivel: cada sección a un clic. -->
     <menuitem id="menu_transport_root"
               name="Transporte Universitario"
               sequence="25"
               web_icon="fleet_traccar,static/description/icon.png"/>
 
-    <!-- SECCIÓN 1: OPERACIONES -->
-    <menuitem id="menu_transport_operations"
-              name="Operaciones y Seguimiento"
+    <menuitem id="menu_transport_dashboard"
+              name="Panel de inicio"
               parent="menu_transport_root"
-              sequence="10"/>
+              action="action_transport_dashboard"
+              sequence="1"/>
 
     <menuitem id="menu_transport_trip_action"
-              name="Recorridos y Asignaciones"
-              parent="menu_transport_operations"
+              name="Recorridos"
+              parent="menu_transport_root"
               action="action_transport_trip"
               sequence="10"/>
 
     <menuitem id="menu_transport_incident_action"
-              name="Incidencias y Desvíos"
-              parent="menu_transport_operations"
+              name="Incidencias"
+              parent="menu_transport_root"
               action="action_transport_trip_incident"
               sequence="20"/>
 
-    <!-- SECCIÓN 2: PLANIFICACIÓN DE RUTAS -->
-    <menuitem id="menu_transport_routes_group"
-              name="Rutas y Paradas"
-              parent="menu_transport_root"
-              sequence="20"/>
-
     <menuitem id="menu_transport_route_action"
-              name="Gestión de Rutas"
-              parent="menu_transport_routes_group"
+              name="Rutas y paradas"
+              parent="menu_transport_root"
               action="action_transport_route"
-              sequence="10"/>
-
-    <!-- SECCIÓN 3: MÉTRICAS Y CALIDAD (DASHBOARD) -->
-    <menuitem id="menu_transport_analytics_group"
-              name="Métricas y Calidad"
-              parent="menu_transport_root"
               sequence="30"/>
-
-    <menuitem id="menu_transport_metrics_action"
-              name="Panel de Indicadores (Dashboard)"
-              parent="menu_transport_analytics_group"
-              action="action_transport_metrics_summary"
-              sequence="10"/>
-
-    <!-- SECCIÓN 4: VEHÍCULOS Y CONFIGURACIÓN -->
-    <menuitem id="menu_transport_fleet_group"
-              name="Flota y Configuración"
-              parent="menu_transport_root"
-              sequence="40"/>
 
     <menuitem id="menu_transport_fleet_vehicles_action"
               name="Vehículos y GPS"
-              parent="menu_transport_fleet_group"
-              action="fleet.fleet_vehicle_action"
-              sequence="10"/>
+              parent="menu_transport_root"
+              action="action_transport_vehicles"
+              sequence="40"/>
+
+    <menuitem id="menu_transport_metrics_action"
+              name="Indicadores de calidad"
+              parent="menu_transport_root"
+              action="action_transport_metrics_summary"
+              sequence="50"/>
+
+    <menuitem id="menu_transport_config_group"
+              name="Configuración"
+              parent="menu_transport_root"
+              sequence="90"/>
 
     <menuitem id="menu_transport_config_settings_action"
-              name="Ajustes Traccar"
-              parent="menu_transport_fleet_group"
+              name="Ajustes de Traccar"
+              parent="menu_transport_config_group"
               action="fleet.fleet_config_settings_action"
-              sequence="20"/>
+              sequence="10"/>
 </odoo>
-

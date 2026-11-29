@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Pause, RotateCcw, FastForward, Navigation, Clock, Gauge } from 'lucide-react';
+import { Pause, Play, RotateCcw, X } from 'lucide-react';
 import type { RoutePoint } from '../types/traccar';
 
 interface PlaybackControlsProps {
@@ -26,111 +26,68 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
   onClose,
 }) => {
   if (!route || route.length === 0) return null;
-
-  const currentPoint = route[currentIndex] || route[0];
+  const point = route[currentIndex] || route[0];
 
   return (
-    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 w-11/12 max-w-2xl z-[1000] glass-panel rounded-2xl p-4 shadow-2xl border border-slate-700/60 transition-all">
-      {/* Top row: Current Point Info & Close Button */}
-      <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-700/50">
-        <div className="flex items-center space-x-3 text-xs sm:text-sm">
-          <div className="flex items-center space-x-1.5 text-cyan-400 font-medium">
-            <Gauge className="w-4 h-4 text-cyan-400" />
-            <span>{currentPoint.speed} km/h</span>
-          </div>
-
-          <span className="text-slate-600">|</span>
-
-          <div className="flex items-center space-x-1.5 text-slate-300">
-            <Clock className="w-4 h-4 text-amber-400" />
-            <span>
-              {currentPoint.fixTime ? new Date(currentPoint.fixTime).toLocaleTimeString() : 'N/A'}
-            </span>
-          </div>
-
-          <span className="text-slate-600">|</span>
-
-          <div className="flex items-center space-x-1 text-slate-400 text-xs">
-            <Navigation className="w-3.5 h-3.5" />
-            <span>{currentPoint.course}°</span>
-          </div>
+    <section
+      aria-label="Reproducción del recorrido"
+      className="ut-panel ut-fade-in mx-auto w-full max-w-xl p-3 sm:p-4"
+    >
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-baseline gap-3">
+          <span>
+            <span className="text-2xl font-bold leading-none text-ink">{point.speed}</span>
+            <span className="ml-1 text-xs font-semibold text-muted">km/h</span>
+          </span>
+          <span className="text-sm font-semibold text-text">
+            {point.fixTime ? new Date(point.fixTime).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—'}
+          </span>
         </div>
-
-        <div className="flex items-center space-x-2">
-          <span className="text-xs text-slate-400 font-mono">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted">
             {currentIndex + 1} / {route.length}
           </span>
-          <button
-            onClick={onClose}
-            className="text-xs px-2 py-1 rounded bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 transition"
-            title="Cerrar reproductor de ruta"
-          >
-            ✕
+          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted hover:bg-idle-weak hover:text-ink" aria-label="Cerrar reproductor" title="Cerrar reproductor">
+            <X className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* Scrubber timeline */}
-      <div className="relative mb-3 flex items-center">
-        <input
-          type="range"
-          min={0}
-          max={route.length - 1}
-          value={currentIndex}
-          onChange={(e) => onSeek(Number(e.target.value))}
-          className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-cyan-400 focus:outline-none"
-        />
-      </div>
+      <input
+        type="range"
+        min={0}
+        max={route.length - 1}
+        value={currentIndex}
+        onChange={(e) => onSeek(Number(e.target.value))}
+        aria-label="Posición en el recorrido"
+        className="mb-3 h-2 w-full cursor-pointer accent-brand"
+      />
 
-      {/* Bottom row: Playback Buttons & Speed Selector */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2">
-          {/* Reset */}
-          <button
-            onClick={onReset}
-            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition shadow"
-            title="Reiniciar ruta"
-          >
-            <RotateCcw className="w-4 h-4" />
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <button type="button" className="ut-btn px-2" onClick={onReset} aria-label="Reiniciar recorrido" title="Reiniciar">
+            <RotateCcw className="h-4 w-4" />
           </button>
-
-          {/* Play/Pause */}
-          <button
-            onClick={onPlayPause}
-            className="flex items-center space-x-1 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold text-sm transition shadow-lg shadow-cyan-500/25 cursor-pointer"
-          >
-            {isPlaying ? (
-              <>
-                <Pause className="w-4 h-4 fill-white" />
-                <span>Pausar</span>
-              </>
-            ) : (
-              <>
-                <Play className="w-4 h-4 fill-white" />
-                <span>Reproducir</span>
-              </>
-            )}
+          <button type="button" className="ut-btn ut-btn--primary" onClick={onPlayPause}>
+            {isPlaying ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
+            {isPlaying ? 'Pausar' : 'Reproducir'}
           </button>
         </div>
 
-        {/* Speed multiplier buttons */}
-        <div className="flex items-center space-x-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60">
-          <FastForward className="w-3.5 h-3.5 text-slate-400 ml-1.5 mr-0.5" />
+        <div className="flex items-center gap-1 rounded-lg bg-idle-weak p-1" role="group" aria-label="Velocidad de reproducción">
           {[1, 2, 5, 10].map((speed) => (
             <button
               key={speed}
+              type="button"
+              aria-pressed={speedMultiplier === speed}
               onClick={() => onSpeedChange(speed)}
-              className={`px-2 py-1 text-xs font-semibold rounded-lg transition cursor-pointer ${
-                speedMultiplier === speed
-                  ? 'bg-cyan-500 text-white shadow'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
-              }`}
+              className={`rounded-md px-2 py-1 text-xs font-semibold ${speedMultiplier === speed ? 'bg-white text-brand shadow-sm' : 'text-muted hover:text-ink'}`}
             >
               {speed}x
             </button>
           ))}
         </div>
       </div>
-    </div>
+    </section>
   );
 };

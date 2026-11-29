@@ -1,108 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Herencia de la vista Formulario de Vehículos -->
+    <!-- FORMULARIO DE VEHÍCULO: pestaña de seguimiento GPS -->
     <record id="fleet_vehicle_view_form_inherit_traccar" model="ir.ui.view">
         <field name="name">fleet.vehicle.form.inherit.traccar</field>
         <field name="model">fleet.vehicle</field>
         <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
         <field name="arch" type="xml">
-            <!-- Ribbon de Estado GPS -->
-            <xpath expr="//div[@name='button_box']" position="before">
-                <widget name="web_ribbon" title="GPS Online" bg_color="bg-success" attrs="{'invisible': [('traccar_status', '!=', 'online')]}"/>
-                <widget name="web_ribbon" title="GPS Offline" bg_color="bg-danger" attrs="{'invisible': [('traccar_status', '!=', 'offline')]}"/>
-            </xpath>
-
-            <!-- Botones de estado en la barra superior (button_box) -->
             <xpath expr="//div[@name='button_box']" position="inside">
-                <!-- Botón Mapa en Vivo Interactivo -->
-                <button name="action_open_traccar_map" 
-                        type="object" 
-                        class="oe_stat_button" 
-                        icon="fa-compass">
+                <button name="action_open_traccar_map" type="object" class="oe_stat_button" icon="fa-compass">
                     <div class="o_stat_info">
-                        <span class="o_stat_text">Mapa en Vivo</span>
-                        <span class="o_stat_value">
-                            <field name="last_speed" class="oe_inline"/> km/h
-                        </span>
-                    </div>
-                </button>
-                <!-- Botón OpenStreetMap (Libre, sin API Keys ni Google) -->
-                <button name="action_open_osm_map" 
-                        type="object" 
-                        class="oe_stat_button" 
-                        icon="fa-map"
-                        attrs="{'invisible': [('last_latitude', '=', 0.0), ('last_longitude', '=', 0.0)]}">
-                    <div class="o_stat_info">
-                        <span class="o_stat_text">OpenStreetMap</span>
-                        <span class="o_stat_value text-muted">Libre</span>
+                        <span class="o_stat_text">Visor en vivo</span>
                     </div>
                 </button>
             </xpath>
 
-            <!-- Campo IMEI en el grupo de información del vehículo -->
             <xpath expr="//field[@name='vin_sn']" position="after">
                 <field name="gps_imei" placeholder="Ej. 863294040123456"/>
             </xpath>
 
-            <!-- Pestaña dedicada a Traccar GPS en el notebook -->
             <xpath expr="//notebook" position="inside">
-                <page string="Seguimiento GPS (Traccar)" name="traccar_tracking">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <div>
-                            <button name="action_register_traccar_device" 
-                                    type="object" 
-                                    string="Vincular con Traccar" 
-                                    class="btn btn-secondary me-2" 
-                                    icon="fa-link"
-                                    attrs="{'invisible': [('traccar_device_id', '!=', 0), ('traccar_device_id', '!=', False)]}"/>
-                            <button name="action_sync_traccar_positions" 
-                                    type="object" 
-                                    string="Sincronizar Posición Ahora" 
-                                    class="btn btn-primary me-2" 
-                                    icon="fa-refresh"
-                                    attrs="{'invisible': [('traccar_device_id', 'in', (False, 0))]}"/>
-                            <button name="action_open_traccar_map" 
-                                    type="object" 
-                                    string="Abrir Mapa en Pantalla Completa" 
-                                    class="btn btn-info me-2 text-white" 
-                                    icon="fa-external-link"/>
-                            <button name="action_open_traccar_native_web" 
-                                    type="object" 
-                                    string="Panel Traccar Web" 
-                                    class="btn btn-outline-secondary me-2" 
-                                    icon="fa-dashboard"/>
+                <page string="Seguimiento GPS" name="traccar_tracking">
+                    <div class="ut-stats">
+                        <div class="ut-stat">
+                            <div class="ut-stat__label">Estado del GPS</div>
+                            <div class="ut-stat__value" style="font-size:16px">
+                                <field name="traccar_status" widget="badge"
+                                       decoration-success="traccar_status == 'online'"
+                                       decoration-danger="traccar_status == 'offline'"
+                                       decoration-muted="traccar_status not in ('online', 'offline')"/>
+                            </div>
+                        </div>
+                        <div class="ut-stat">
+                            <div class="ut-stat__label">Velocidad</div>
+                            <div class="ut-stat__value"><field name="last_speed"/><small>km/h</small></div>
+                        </div>
+                        <div class="ut-stat">
+                            <div class="ut-stat__label">Última posición recibida</div>
+                            <div class="ut-stat__value" style="font-size:16px"><field name="last_gps_update"/></div>
+                        </div>
+                        <div class="ut-stat">
+                            <div class="ut-stat__label">IMEI del GPS</div>
+                            <div class="ut-stat__value" style="font-size:16px"><field name="gps_imei"/></div>
                         </div>
                     </div>
 
-                    <group>
-                        <group string="Dispositivo Traccar">
-                            <field name="gps_imei"/>
-                            <field name="traccar_device_id"/>
-                            <field name="traccar_status" widget="badge" 
-                                   decoration-success="traccar_status == 'online'" 
-                                   decoration-danger="traccar_status == 'offline'" 
-                                   decoration-muted="traccar_status == 'unknown'"/>
-                        </group>
-                        <group string="Última Posición Registrada">
-                            <field name="last_latitude"/>
-                            <field name="last_longitude"/>
-                            <field name="last_speed"/>
-                            <field name="last_gps_update"/>
-                            <field name="osm_map_url" widget="url" text="Ver en OpenStreetMap"/>
-                        </group>
-                    </group>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button name="action_register_traccar_device" type="object" string="Vincular con Traccar" class="btn btn-secondary" icon="fa-link"
+                                attrs="{'invisible': [('traccar_device_id', 'not in', (False, 0))]}"/>
+                        <button name="action_sync_traccar_positions" type="object" string="Sincronizar posición ahora" class="btn btn-primary" icon="fa-refresh"
+                                attrs="{'invisible': [('traccar_device_id', 'in', (False, 0))]}"/>
+                        <button name="action_open_traccar_native_web" type="object" string="Abrir Traccar" class="btn btn-secondary" icon="fa-external-link"/>
+                    </div>
 
-                    <!-- Mapa incrustado en iframe -->
-                    <div class="mt-4">
-                        <label for="traccar_map_iframe" string="Visor de Ruta y Mapa en Tiempo Real" class="o_form_label h4 mb-2 d-block"/>
+                    <div class="mb-3">
                         <field name="traccar_map_iframe" widget="html" nolabel="1"/>
                     </div>
+
+                    <group>
+                        <group string="Dispositivo en Traccar">
+                            <field name="traccar_device_id"/>
+                            <field name="osm_map_url" widget="url" text="Ver en OpenStreetMap"/>
+                        </group>
+                        <group string="Detalle de la última posición">
+                            <field name="last_latitude"/>
+                            <field name="last_longitude"/>
+                        </group>
+                    </group>
                 </page>
             </xpath>
         </field>
     </record>
 
-    <!-- Herencia de la vista Lista de Vehículos para ver el estado GPS -->
+    <!-- LISTA: estado del GPS -->
     <record id="fleet_vehicle_view_tree_inherit_traccar" model="ir.ui.view">
         <field name="name">fleet.vehicle.tree.inherit.traccar</field>
         <field name="model">fleet.vehicle</field>
@@ -110,9 +79,10 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='state_id']" position="before">
                 <field name="gps_imei" optional="hide"/>
-                <field name="traccar_status" widget="badge" 
-                       decoration-success="traccar_status == 'online'" 
-                       decoration-danger="traccar_status == 'offline'" 
+                <field name="traccar_status" widget="badge"
+                       decoration-success="traccar_status == 'online'"
+                       decoration-danger="traccar_status == 'offline'"
+                       decoration-muted="traccar_status not in ('online', 'offline')"
                        optional="show"/>
                 <field name="last_speed" optional="show"/>
                 <field name="last_gps_update" optional="show"/>
@@ -120,13 +90,12 @@
         </field>
     </record>
 
-    <!-- Herencia de la vista Kanban de Vehículos con Telemetría GPS Traccar -->
+    <!-- KANBAN: telemetría en cada tarjeta -->
     <record id="fleet_vehicle_view_kanban_inherit_traccar" model="ir.ui.view">
         <field name="name">fleet.vehicle.kanban.inherit.traccar</field>
         <field name="model">fleet.vehicle</field>
         <field name="inherit_id" ref="fleet.fleet_vehicle_view_kanban"/>
         <field name="arch" type="xml">
-            <!-- Añadir campos de Traccar a la vista -->
             <xpath expr="//field[@name='state_id']" position="after">
                 <field name="traccar_status"/>
                 <field name="last_speed"/>
@@ -135,48 +104,20 @@
                 <field name="traccar_device_id"/>
             </xpath>
 
-            <!-- Encabezado de Estado GPS y Velocidad sobre el título -->
             <xpath expr="//strong[hasclass('o_kanban_record_title')]" position="before">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                    <span t-if="record.traccar_status.raw_value == 'online'" class="badge rounded-pill bg-success text-white px-2 py-1 shadow-sm">
-                        <i class="fa fa-circle text-white me-1" title="Online"/> En Línea
-                    </span>
-                    <span t-if="record.traccar_status.raw_value == 'offline'" class="badge rounded-pill bg-danger text-white px-2 py-1">
-                        <i class="fa fa-circle-o text-white me-1" title="Offline"/> Desconectado
-                    </span>
-                    <span t-if="!record.traccar_status.raw_value or record.traccar_status.raw_value == 'unknown' or record.traccar_status.raw_value == 'desconocido'" class="badge rounded-pill bg-secondary text-white px-2 py-1">
-                        <i class="fa fa-question-circle text-white me-1" title="Standby"/> Standby
-                    </span>
-
-                    <span t-if="record.last_speed.raw_value &gt; 0" class="badge rounded-pill bg-info text-white px-2 py-1 shadow-sm">
-                        <i class="fa fa-tachometer me-1" title="Velocidad"/> <field name="last_speed"/> km/h
-                    </span>
-                    <span t-if="record.last_speed.raw_value == 0 and record.traccar_status.raw_value == 'online'" class="badge rounded-pill bg-light text-dark border px-2 py-1">
-                        <i class="fa fa-pause me-1 text-warning" title="Detenido"/> Detenido
-                    </span>
+                <div class="mb-1 d-flex flex-wrap gap-1">
+                    <span t-if="record.traccar_status.raw_value == 'online'" class="ut-chip ut-chip--ok">GPS en línea</span>
+                    <span t-elif="record.traccar_status.raw_value == 'offline'" class="ut-chip ut-chip--bad">GPS sin conexión</span>
+                    <span t-elif="record.traccar_status.raw_value == 'simulado'" class="ut-chip ut-chip--idle">Posición simulada</span>
+                    <span t-else="" class="ut-chip ut-chip--idle">GPS sin estado</span>
+                    <span t-if="record.last_speed.raw_value &gt; 0" class="ut-chip ut-chip--live"><field name="last_speed"/> km/h</span>
                 </div>
             </xpath>
 
-            <!-- Telemetría e IMEI en la lista de detalles -->
             <xpath expr="//div[hasclass('oe_kanban_details')]/ul" position="inside">
-                <li t-if="record.gps_imei.raw_value">
-                    <small class="text-muted"><i class="fa fa-microchip text-primary me-1" title="IMEI"/> IMEI: <field name="gps_imei"/></small>
-                </li>
                 <li t-if="record.last_gps_update.value">
-                    <small class="text-muted"><i class="fa fa-clock-o text-secondary me-1" title="Última Actualización GPS"/> GPS: <field name="last_gps_update"/></small>
+                    <small class="text-muted">Última posición: <field name="last_gps_update"/></small>
                 </li>
-            </xpath>
-
-            <!-- Botones de Acción Directa en la Tarjeta Kanban -->
-            <xpath expr="//div[hasclass('oe_kanban_details')]" position="inside">
-                <div class="mt-2 pt-2 border-top d-flex align-items-center gap-1">
-                    <button name="action_open_traccar_map" type="object" class="btn btn-sm btn-info text-white flex-grow-1 py-1 px-2 d-flex align-items-center justify-content-center gap-1 shadow-sm" title="Abrir Mapa GPS en Vivo">
-                        <i class="fa fa-map-marker text-white" title="Mapa"/> Mapa en Vivo
-                    </button>
-                    <button name="action_sync_traccar_positions" type="object" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Sincronizar Posición Traccar">
-                        <i class="fa fa-refresh text-primary" title="Sincronizar"/>
-                    </button>
-                </div>
             </xpath>
         </field>
     </record>

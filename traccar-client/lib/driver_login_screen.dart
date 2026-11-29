@@ -126,7 +126,7 @@ class _DriverLoginScreenState extends State<DriverLoginScreen> {
                 ? '🟢 Turno iniciado: $busPlate en $routeCode. Rastreo activo.'
                 : 'Turno registrado. Revisa los permisos de ubicación en tu teléfono.',
           ),
-          backgroundColor: const Color(0xFF0F766E),
+          backgroundColor: const Color(0xFF0F6B3A),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 4),
         ),

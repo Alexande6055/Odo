@@ -1,14 +1,5 @@
 import React, { useState } from 'react';
-import { 
-  Car, 
-  Battery, 
-  Zap, 
-  Clock, 
-  Route as RouteIcon, 
-  ChevronUp, 
-  ChevronDown, 
-  Focus
-} from 'lucide-react';
+import { Bus, ChevronDown, ChevronUp, Focus, Route as RouteIcon } from 'lucide-react';
 import type { Device, Position } from '../types/traccar';
 import { knotsToKmh } from '../services/traccarApi';
 
@@ -21,145 +12,113 @@ interface VehicleCardProps {
   onCenterMap: () => void;
 }
 
-export const VehicleCard: React.FC<VehicleCardProps> = ({
-  device,
-  position,
-  hasRoute,
-  isLoadingRoute,
-  onLoadRoute,
-  onCenterMap,
-}) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+function agoLabel(iso?: string): string {
+  if (!iso) return 'sin datos';
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (mins < 1) return 'ahora';
+  if (mins < 60) return `hace ${mins} min`;
+  const h = Math.round(mins / 60);
+  return h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} días`;
+}
+
+export const VehicleCard: React.FC<VehicleCardProps> = ({ device, position, hasRoute, isLoadingRoute, onLoadRoute, onCenterMap }) => {
+  const [isCollapsed, setIsCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
 
   const speedKmh = position ? knotsToKmh(position.speed) : 0;
   const isOnline = device.status === 'online';
   const isMoving = speedKmh > 3;
   const battery = position?.attributes?.batteryLevel ?? device.attributes?.batteryLevel;
   const ignition = position?.attributes?.ignition ?? device.attributes?.ignition;
+  const tone = isOnline ? (isMoving ? 'ok' : 'idle') : 'idle';
+  const stateLabel = isOnline ? (isMoving ? 'En movimiento' : 'Detenido') : 'Sin conexión';
 
   return (
-    <div className="absolute top-20 left-4 z-[990] w-80 glass-panel rounded-2xl p-4 shadow-2xl border border-slate-700/60 transition-all">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2.5">
-          <div className={`p-2 rounded-xl ${
-            isOnline 
-              ? isMoving ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-              : 'bg-slate-700/40 text-slate-400 border border-slate-700'
-          }`}>
-            <Car className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="font-semibold text-sm text-white tracking-wide leading-tight">
-              {device.name}
-            </h3>
-            <p className="text-[11px] text-slate-400 font-mono">
-              IMEI: {device.uniqueId}
-            </p>
+    <section
+      aria-label={`Vehículo ${device.name}`}
+      className="ut-panel ut-fade-in w-[300px] max-w-full p-3 max-sm:w-full"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+            <Bus className="h-4 w-4" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h3 className="truncate text-sm font-bold text-ink">{device.name}</h3>
+            <p className="truncate text-xs text-muted">IMEI {device.uniqueId}</p>
           </div>
         </div>
-
         <button
+          type="button"
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
+          aria-expanded={!isCollapsed}
+          aria-label={isCollapsed ? 'Mostrar detalle' : 'Ocultar detalle'}
+          className="rounded-md p-1 text-muted hover:bg-idle-weak hover:text-ink"
         >
-          {isCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+          {isCollapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
         </button>
       </div>
 
       {!isCollapsed && (
         <>
-          {/* Status Badge & Speed */}
-          <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-700/50">
-            <div className="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/40">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-0.5">
-                Estado
-              </span>
-              <div className="flex items-center space-x-1.5">
-                <span className={`w-2 h-2 rounded-full ${
-                  isOnline 
-                    ? isMoving ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
-                    : 'bg-slate-500'
-                }`} />
-                <span className="text-xs font-semibold text-white">
-                  {isOnline ? (isMoving ? 'En movimiento' : 'Detenido') : 'Sin conexión'}
-                </span>
-              </div>
+          <div className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3">
+            <div>
+              <span className="text-3xl font-bold leading-none tracking-tight text-ink">{speedKmh}</span>
+              <span className="ml-1 text-xs font-semibold text-muted">km/h</span>
             </div>
-
-            <div className="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700/40">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-0.5">
-                Velocidad
+            <div className="text-right">
+              <span className="ut-chip" data-tone={tone}>
+                <span className={`h-2 w-2 rounded-full ${tone === 'ok' ? 'bg-ok' : 'bg-idle'}`} aria-hidden />
+                {stateLabel}
               </span>
-              <span className="text-sm font-bold text-cyan-400">
-                {speedKmh} <span className="text-[10px] font-normal text-slate-400">km/h</span>
-              </span>
+              <p className="mt-1 text-xs text-muted">
+                Última señal {agoLabel(position?.fixTime)}
+                {position?.fixTime && <> · {new Date(position.fixTime).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })}</>}
+              </p>
             </div>
           </div>
 
-          {/* Quick telemetry attributes */}
-          <div className="mt-2.5 space-y-1.5 text-xs text-slate-300">
-            {battery !== undefined && (
-              <div className="flex items-center justify-between px-1">
-                <span className="text-slate-400 flex items-center space-x-1">
-                  <Battery className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Batería:</span>
-                </span>
-                <span className="font-semibold text-slate-200">{battery}%</span>
-              </div>
-            )}
+          {position && (
+            <details className="mt-3 rounded-lg border border-line bg-surface px-3 py-2 text-xs">
+              <summary className="cursor-pointer font-semibold text-text">Detalle de la posición</summary>
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-text">
+                <dt className="text-muted">Latitud</dt>
+                <dd className="text-right font-semibold">{position.latitude.toFixed(6)}</dd>
+                <dt className="text-muted">Longitud</dt>
+                <dd className="text-right font-semibold">{position.longitude.toFixed(6)}</dd>
+                <dt className="text-muted">Rumbo</dt>
+                <dd className="text-right font-semibold">{Math.round(position.course || 0)}°</dd>
+                {battery !== undefined && (
+                  <>
+                    <dt className="text-muted">Batería</dt>
+                    <dd className="text-right font-semibold">{battery}%</dd>
+                  </>
+                )}
+                {ignition !== undefined && (
+                  <>
+                    <dt className="text-muted">Motor</dt>
+                    <dd className="text-right font-semibold">{ignition ? 'Encendido' : 'Apagado'}</dd>
+                  </>
+                )}
+              </dl>
+            </details>
+          )}
 
-            {ignition !== undefined && (
-              <div className="flex items-center justify-between px-1">
-                <span className="text-slate-400 flex items-center space-x-1">
-                  <Zap className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Ignición (Motor):</span>
-                </span>
-                <span className={`font-semibold ${ignition ? 'text-emerald-400' : 'text-slate-400'}`}>
-                  {ignition ? 'Encendido' : 'Apagado'}
-                </span>
-              </div>
-            )}
-
-            {position?.fixTime && (
-              <div className="flex items-center justify-between px-1">
-                <span className="text-slate-400 flex items-center space-x-1">
-                  <Clock className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Última señal:</span>
-                </span>
-                <span className="text-slate-300 font-mono text-[11px]">
-                  {new Date(position.fixTime).toLocaleTimeString()}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Action buttons */}
-          <div className="mt-4 pt-3 border-t border-slate-700/50 flex space-x-2">
-            <button
-              onClick={onCenterMap}
-              className="flex-1 flex items-center justify-center space-x-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold border border-slate-700 transition cursor-pointer"
-              title="Centrar mapa en el vehículo"
-            >
-              <Focus className="w-3.5 h-3.5" />
-              <span>Centrar</span>
+          <div className="mt-3 flex gap-2">
+            <button type="button" className="ut-btn flex-1 justify-center" onClick={onCenterMap} title="Seguir al vehículo en el mapa">
+              <Focus className="h-3.5 w-3.5" aria-hidden /> Centrar
             </button>
-
             <button
+              type="button"
+              className={`ut-btn flex-1 justify-center ${hasRoute ? '' : 'ut-btn--primary'}`}
               onClick={onLoadRoute}
               disabled={isLoadingRoute}
-              className={`flex-1 flex items-center justify-center space-x-1 py-2 px-3 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                hasRoute
-                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40 hover:bg-amber-500/30'
-                  : 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-600/30'
-              }`}
             >
-              <RouteIcon className="w-3.5 h-3.5" />
-              <span>{isLoadingRoute ? 'Cargando...' : hasRoute ? 'Ver Ruta' : 'Cargar Ruta'}</span>
+              <RouteIcon className="h-3.5 w-3.5" aria-hidden />
+              {isLoadingRoute ? 'Cargando…' : hasRoute ? 'Ver recorrido' : 'Cargar recorrido'}
             </button>
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 };

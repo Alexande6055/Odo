@@ -22,8 +22,8 @@ export function App() {
   if (paramUser) localStorage.setItem('traccar_user', paramUser);
   if (paramPass) localStorage.setItem('traccar_pass', paramPass);
 
-  const initialUser = paramUser || localStorage.getItem('traccar_user') || 'juanperzezss@gmail.com';
-  const initialPass = paramPass || localStorage.getItem('traccar_pass') || 'asd1230A';
+  const initialUser = paramUser || localStorage.getItem('traccar_user') || '';
+  const initialPass = paramPass || localStorage.getItem('traccar_pass') || '';
   TraccarService.setCredentials(initialUser, initialPass);
 
   let initialStops: StopPoint[] = [];
@@ -52,13 +52,15 @@ export function App() {
   const [speedMultiplier, setSpeedMultiplier] = useState(1);
   const [isLoadingRoute, setIsLoadingRoute] = useState(false);
 
-  const [tileLayer, setTileLayer] = useState<MapTileLayer>(
-    (localStorage.getItem('map_tile_layer') as MapTileLayer) || 'streets'
-  );
+  const [tileLayer, setTileLayer] = useState<MapTileLayer>(() => {
+    const saved = localStorage.getItem('map_tile_layer') as MapTileLayer | null;
+    return saved && saved !== 'dark' ? saved : 'light';
+  });
   const [autoCenter, setAutoCenter] = useState(true);
   const [isConnected, setIsConnected] = useState(false);
-  const [isDemoMode, setIsDemoMode] = useState(queryParams.get('demo') === 'true');
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const isDemoModeParam = queryParams.get('demo') === 'true';
+  const [isDemoMode, setIsDemoMode] = useState(isDemoModeParam);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(!isDemoModeParam && !(initialUser && initialPass));
 
   const playbackTimerRef = useRef<any>(null);
 
@@ -243,7 +245,7 @@ export function App() {
   const selectedPosition = positions.find((p) => p.deviceId === selectedDeviceId);
 
   return (
-    <div className="relative w-screen h-screen flex flex-col bg-slate-900 overflow-hidden font-sans">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-surface font-sans">
       <Header
         devices={devices}
         selectedDeviceId={selectedDeviceId}
@@ -269,7 +271,7 @@ export function App() {
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
 
-      <div className="relative flex-1 w-full h-full">
+      <div className="relative min-h-0 w-full flex-1">
         <Map
           devices={devices}
           positions={positions}
@@ -286,7 +288,22 @@ export function App() {
           }}
         />
 
-        {/* Overlay Checklist de Paradas de la Ruta */}
+        {/* Paneles flotantes: se apilan en celular y se reparten en escritorio */}
+        <div className="pointer-events-none absolute inset-0 z-[990] flex flex-col justify-between gap-3 p-3">
+          <div className="flex items-start justify-between gap-3 max-sm:flex-col max-sm:items-stretch max-sm:gap-2">
+            <div className="pointer-events-auto max-sm:order-1">
+        {selectedDevice && (
+          <VehicleCard
+            device={selectedDevice}
+            position={selectedPosition}
+            hasRoute={route.length > 0}
+            isLoadingRoute={isLoadingRoute}
+            onLoadRoute={handleLoadRoute}
+            onCenterMap={() => setAutoCenter((prev) => !prev)}
+          />
+        )}
+            </div>
+            <div className="pointer-events-auto max-sm:order-2">
         {stops.length > 0 && isStopsVisible && (
           <StopsListOverlay
             stops={stops}
@@ -299,18 +316,9 @@ export function App() {
             }}
           />
         )}
-
-        {selectedDevice && (
-          <VehicleCard
-            device={selectedDevice}
-            position={selectedPosition}
-            hasRoute={route.length > 0}
-            isLoadingRoute={isLoadingRoute}
-            onLoadRoute={handleLoadRoute}
-            onCenterMap={() => setAutoCenter((prev) => !prev)}
-          />
-        )}
-
+            </div>
+          </div>
+          <div className="pointer-events-auto">
         {route.length > 0 && playbackIndex !== null && (
           <PlaybackControls
             route={route}
@@ -331,6 +339,8 @@ export function App() {
             }}
           />
         )}
+          </div>
+        </div>
       </div>
 
       <SettingsModal

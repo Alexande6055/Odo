@@ -1,45 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- VISTA ÁRBOL (TREE) DE RUTAS -->
+    <!-- LISTA DE RUTAS -->
     <record id="view_transport_route_tree" model="ir.ui.view">
         <field name="name">transport.route.tree</field>
         <field name="model">transport.route</field>
         <field name="arch" type="xml">
-            <tree string="Rutas de Transporte Universitario">
+            <tree string="Rutas">
                 <field name="code"/>
                 <field name="name"/>
-                <field name="origin"/>
-                <field name="destination"/>
-                <field name="outbound_distance" sum="Total km Ida"/>
-                <field name="return_distance" sum="Total km Regreso"/>
-                <field name="estimated_duration"/>
-                <field name="return_duration"/>
-                <field name="layover_duration"/>
-                <field name="stop_count"/>
-                <field name="trip_count"/>
-                <field name="active" widget="boolean_toggle"/>
+                <field name="outbound_distance" string="Ida (km)"/>
+                <field name="return_distance" string="Regreso (km)"/>
+                <field name="estimated_duration" string="Ida (min)"/>
+                <field name="return_duration" string="Regreso (min)"/>
+                <field name="stop_count" string="Paradas"/>
+                <field name="trip_count" string="Recorridos"/>
+                <field name="origin" optional="hide"/>
+                <field name="destination" optional="hide"/>
+                <field name="layover_duration" optional="hide"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
             </tree>
         </field>
     </record>
 
-    <!-- VISTA FORMULARIO DE RUTAS CON MAPA -->
+    <!-- FORMULARIO -->
     <record id="view_transport_route_form" model="ir.ui.view">
         <field name="name">transport.route.form</field>
         <field name="model">transport.route</field>
         <field name="arch" type="xml">
-            <form string="Ruta de Transporte Universitario">
+            <form string="Ruta">
                 <header>
-                    <button name="action_open_map_editor" type="object" string="Diseñar Trazado en Pantalla Completa" class="btn-primary" icon="fa-pencil"/>
+                    <button name="action_open_map_editor" type="object" string="Diseñar trazado" class="btn-primary" icon="fa-pencil"/>
                 </header>
                 <sheet>
                     <widget name="web_ribbon" title="Archivada" bg_color="bg-danger" attrs="{'invisible': [('active', '=', True)]}"/>
-                    <widget name="web_ribbon" title="Activa" bg_color="bg-success" attrs="{'invisible': [('active', '=', False)]}"/>
-
                     <div class="oe_button_box" name="button_box">
-                        <button type="object" 
-                                name="action_view_stops" 
-                                class="oe_stat_button" 
-                                icon="fa-flag-checkered">
+                        <button type="object" name="action_view_stops" class="oe_stat_button" icon="fa-flag-checkered">
                             <div class="o_stat_info">
                                 <span class="o_stat_value"><field name="stop_count"/></span>
                                 <span class="o_stat_text">Paradas</span>
@@ -48,88 +43,84 @@
                     </div>
 
                     <div class="oe_title">
-                        <label for="code" string="Código de Ruta"/>
-                        <h1>
-                            <field name="code" placeholder="Ej. UTA-R01" class="oe_inline"/>
-                        </h1>
-                        <label for="name" string="Nombre Descriptivo"/>
-                        <h2>
-                            <field name="name" placeholder="Ej. Ruta 1: Campus Huachi - Campus Ingahurco"/>
-                        </h2>
+                        <h1><field name="code" placeholder="Código, ej. UTA-R01" class="oe_inline"/></h1>
+                        <h2><field name="name" placeholder="Ej. Ruta 1: Campus Huachi - Campus Ingahurco"/></h2>
                     </div>
 
-                    <group>
-                        <group string="🔵 Tramo de IDA (Salida)">
-                            <field name="origin" string="Origen Ida (1er Vértice)"/>
-                            <field name="destination" string="Destino Ida (Último Vértice)"/>
-                            <field name="outbound_distance" readonly="1"/>
-                            <label for="estimated_duration" string="Duración Estimada Ida"/>
-                            <div class="o_row">
-                                <field name="estimated_duration"/>
-                                <span class="text-muted">min (incluye paradas)</span>
-                            </div>
-                        </group>
-                        <group string="🟠 Tramo de REGRESO (Retorno)">
-                            <field name="origin_return" string="Origen Retorno (1er Vértice)"/>
-                            <field name="destination_return" string="Destino Retorno (Último Vértice)"/>
-                            <field name="return_distance" readonly="1"/>
-                            <label for="return_duration" string="Duración Estimada Retorno"/>
-                            <div class="o_row">
-                                <field name="return_duration"/>
-                                <span class="text-muted">min (incluye paradas)</span>
-                            </div>
-                            <field name="layover_duration" string="Espera en Cabecera (min)"/>
-                        </group>
-                    </group>
-                    <group string="Parámetros Globales y Tolerancia">
-                        <group>
-                            <field name="estimated_distance" readonly="1"/>
-                            <field name="allowed_deviation_meters"/>
-                        </group>
-                        <group>
-                            <field name="active"/>
-                            <field name="color" widget="color_picker"/>
-                        </group>
-                    </group>
+                    <div class="ut-stats">
+                        <div class="ut-stat">
+                            <div class="ut-stat__label">Distancia ida / regreso</div>
+                            <div class="ut-stat__value"><field name="outbound_distance"/> / <field name="return_distance"/><small>km</small></div>
+                        </div>
+                        <div class="ut-stat">
+                            <div class="ut-stat__label">Duración ida / regreso</div>
+                            <div class="ut-stat__value"><field name="estimated_duration"/> / <field name="return_duration"/><small>min</small></div>
+                        </div>
+                        <div class="ut-stat">
+                            <div class="ut-stat__label">Espera en cabecera</div>
+                            <div class="ut-stat__value"><field name="layover_duration"/><small>min</small></div>
+                        </div>
+                        <div class="ut-stat">
+                            <div class="ut-stat__label">Recorridos realizados</div>
+                            <div class="ut-stat__value"><field name="trip_count"/></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3" attrs="{'invisible': [('stop_count', '=', 0)]}">
+                        <field name="route_line_html" widget="html" nolabel="1"/>
+                    </div>
 
                     <notebook>
-                        <page string="Diseñador y Trazado de Ruta" name="map_stops">
-                            <div class="alert alert-info py-2 px-3 small d-flex align-items-center justify-content-between mb-2" role="status">
-                                <div>
-                                    <i class="fa fa-info-circle me-1" title="Información"></i>
-                                    <strong>Diseñador Bidireccional:</strong> Traza la <strong>Línea Azul (Ida)</strong> y la <strong>Línea Naranja (Regreso)</strong> de forma independiente sobre el mapa. El primer y último vértice de cada línea determinan automáticamente el <em>Punto de Origen</em> y <em>Destino</em>. Al guardar, las coordenadas quedan registradas para verificar desvíos según el sentido del viaje.
-                                </div>
-                            </div>
-
-                            <!-- MAPA INTERACTIVO DE LA RUTA -->
+                        <page string="Trazado y paradas" name="map_stops">
                             <div class="mb-3">
                                 <field name="route_map_html" widget="html" nolabel="1"/>
                             </div>
-
-                            <label for="stop_ids" string="Puntos de Control / Paradas Georreferenciadas" class="o_form_label h5 mb-2 d-block"/>
-                            <field name="stop_ids">
+                            <field name="stop_ids" nolabel="1">
                                 <tree editable="bottom">
                                     <field name="sequence" widget="handle"/>
                                     <field name="name"/>
-                                    <field name="stop_direction"/>
-                                    <field name="latitude"/>
-                                    <field name="longitude"/>
-                                    <field name="expected_offset_minutes"/>
-                                    <field name="proximity_radius"/>
-                                    <field name="is_mandatory"/>
+                                    <field name="expected_offset_minutes" string="Llegada (+min)"/>
+                                    <field name="proximity_radius" string="Radio (m)"/>
+                                    <field name="time_tolerance" optional="hide"/>
+                                    <field name="is_mandatory" optional="show"/>
+                                    <field name="stop_direction" optional="hide"/>
+                                    <field name="latitude" optional="hide"/>
+                                    <field name="longitude" optional="hide"/>
                                 </tree>
                             </field>
                         </page>
-
-                        <page string="Coordenadas del Trazado Base" name="coordinates">
+                        <page string="Puntos de salida y llegada" name="endpoints">
                             <group>
-                                <field name="reference_coordinates" widget="text" string="Coordenadas Ida (Azul)"/>
-                                <field name="return_coordinates" widget="text" string="Coordenadas Regreso (Naranja)"/>
+                                <group string="Ida">
+                                    <field name="origin" string="Origen"/>
+                                    <field name="destination" string="Destino"/>
+                                </group>
+                                <group string="Regreso">
+                                    <field name="origin_return" string="Origen"/>
+                                    <field name="destination_return" string="Destino"/>
+                                </group>
                             </group>
                         </page>
-
-                        <page string="Notas y Descripción" name="notes">
-                            <field name="description" placeholder="Información adicional sobre la ruta, paradas y consideraciones operativas..."/>
+                        <page string="Tolerancias" name="params">
+                            <group>
+                                <group>
+                                    <field name="allowed_deviation_meters"/>
+                                    <field name="estimated_distance" readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="active"/>
+                                    <field name="color" widget="color_picker"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Datos técnicos del trazado" name="coordinates">
+                            <group>
+                                <field name="reference_coordinates" widget="text" string="Coordenadas de ida"/>
+                                <field name="return_coordinates" widget="text" string="Coordenadas de regreso"/>
+                            </group>
+                        </page>
+                        <page string="Notas" name="notes">
+                            <field name="description" placeholder="Información adicional de la ruta y consideraciones operativas..."/>
                         </page>
                     </notebook>
                 </sheet>
@@ -137,66 +128,45 @@
         </field>
     </record>
 
-    <!-- VISTA BÚSQUEDA DE RUTAS -->
+    <!-- BÚSQUEDA -->
     <record id="view_transport_route_search" model="ir.ui.view">
         <field name="name">transport.route.search</field>
         <field name="model">transport.route</field>
         <field name="arch" type="xml">
-            <search string="Buscar Rutas">
+            <search string="Buscar rutas">
                 <field name="name"/>
                 <field name="code"/>
                 <field name="origin"/>
                 <field name="destination"/>
-                <filter string="Activas" name="filter_active" domain="[('active', '=', True)]"/>
-                <filter string="Inactivas" name="filter_inactive" domain="[('active', '=', False)]"/>
+                <filter string="Archivadas" name="filter_inactive" domain="[('active', '=', False)]"/>
             </search>
         </field>
     </record>
 
-    <!-- VISTA KANBAN DE RUTAS -->
+    <!-- KANBAN -->
     <record id="view_transport_route_kanban" model="ir.ui.view">
         <field name="name">transport.route.kanban</field>
         <field name="model">transport.route</field>
         <field name="arch" type="xml">
             <kanban class="o_kanban_mobile">
-                <field name="id"/>
                 <field name="name"/>
                 <field name="code"/>
-                <field name="origin"/>
-                <field name="destination"/>
                 <field name="outbound_distance"/>
                 <field name="return_distance"/>
                 <field name="estimated_duration"/>
-                <field name="return_duration"/>
-                <field name="layover_duration"/>
                 <field name="stop_count"/>
                 <field name="trip_count"/>
-                <field name="color"/>
                 <templates>
                     <t t-name="kanban-box">
-                        <div t-attf-class="oe_kanban_global_click p-3 mb-2 shadow-sm border rounded bg-white oe_kanban_color_#{kanban_getcolor(record.color.raw_value)}">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="badge rounded-pill bg-primary px-2 py-1"><field name="code"/></span>
-                                <span class="text-muted small">
-                                    <i class="fa fa-flag-checkered text-cyan me-1" title="Paradas"/> <field name="stop_count"/> Paradas
-                                </span>
+                        <div class="oe_kanban_global_click ut-kcard">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="ut-chip ut-chip--live"><field name="code"/></span>
+                                <span class="ut-kcard__sub"><field name="stop_count"/> paradas · <field name="trip_count"/> recorridos</span>
                             </div>
-                            <h5 class="fw-bold text-dark mb-1"><field name="name"/></h5>
-                            <div class="text-muted small my-2 py-1 border-top border-bottom">
-                                <div class="d-flex align-items-center justify-content-between mb-1">
-                                    <span><span class="badge bg-primary text-white me-1">IDA</span> <field name="origin"/></span>
-                                    <i class="fa fa-long-arrow-right text-muted mx-1" title="Hacia"/>
-                                    <span><field name="destination"/></span>
-                                </div>
-                                <div class="d-flex justify-content-between text-secondary">
-                                    <span><i class="fa fa-road me-1" title="Distancia Ida"/> <field name="outbound_distance"/> km</span>
-                                    <span><i class="fa fa-clock-o me-1" title="Tiempo Ida"/> <field name="estimated_duration"/> min</span>
-                                </div>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center pt-1 text-muted small">
-                                <span><span class="badge bg-warning text-dark me-1">REGRESO</span> <field name="return_distance"/> km (<field name="return_duration"/>m)</span>
-                                <span t-if="record.layover_duration.raw_value"><i class="fa fa-coffee me-1" title="Espera"/> <field name="layover_duration"/> min espera</span>
-                                <span><i class="fa fa-bus text-info me-1" title="Viajes"/> <field name="trip_count"/></span>
+                            <div class="ut-kcard__title"><field name="name"/></div>
+                            <div class="ut-kcard__sub mt-2 ut-num">
+                                Ida <field name="outbound_distance"/> km · <field name="estimated_duration"/> min<br/>
+                                Regreso <field name="return_distance"/> km · <field name="return_duration"/> min
                             </div>
                         </div>
                     </t>
@@ -205,19 +175,15 @@
         </field>
     </record>
 
-    <!-- ACCIÓN DE VENTANA PARA RUTAS -->
+    <!-- ACCIÓN -->
     <record id="action_transport_route" model="ir.actions.act_window">
-        <field name="name">Gestión de Rutas</field>
+        <field name="name">Rutas y paradas</field>
         <field name="res_model">transport.route</field>
         <field name="view_mode">kanban,tree,form</field>
         <field name="search_view_id" ref="view_transport_route_search"/>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">
-                Cree una nueva ruta de transporte universitario.
-            </p>
-            <p>
-                Defina el origen, destino, puntos de control georreferenciados y tiempos estimados de viaje.
-            </p>
+            <p class="o_view_nocontent_smiling_face">Cree la primera ruta.</p>
+            <p>Defina el trazado, las paradas con coordenadas y los tiempos previstos de cada sentido.</p>
         </field>
     </record>
 </odoo>

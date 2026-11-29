@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Server, RefreshCw, CheckCircle, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
 import { TraccarService } from '../services/traccarApi';
 
 interface SettingsModalProps {
@@ -8,38 +8,35 @@ interface SettingsModalProps {
   onSave: (user: string, pass: string) => void;
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({
-  isOpen,
-  onClose,
-  onSave,
-}) => {
+type Status = { type: 'idle' | 'testing' | 'success' | 'error'; message: string };
+
+/** Credenciales de Traccar: se guardan solo en este navegador (localStorage), nunca en el código. */
+export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, onSave }) => {
+  const [user, setUser] = useState(() => localStorage.getItem('traccar_user') || '');
+  const [password, setPassword] = useState(() => localStorage.getItem('traccar_pass') || '');
+  const [status, setStatus] = useState<Status>({ type: 'idle', message: '' });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  const [user, setUser] = useState(localStorage.getItem('traccar_user') || 'juanperzezss@gmail.com');
-  const [password, setPassword] = useState(localStorage.getItem('traccar_pass') || 'asd1230A');
-  const [testStatus, setTestStatus] = useState<{ type: 'idle' | 'testing' | 'success' | 'error'; message: string }>({
-    type: 'idle',
-    message: '',
-  });
-
-  const handleTestConnection = async () => {
-    setTestStatus({ type: 'testing', message: 'Probando conexión...' });
+  const test = async () => {
+    setStatus({ type: 'testing', message: 'Probando conexión…' });
     TraccarService.setCredentials(user, password);
     try {
       const devices = await TraccarService.getDevices();
-      setTestStatus({
-        type: 'success',
-        message: `¡Conexión exitosa! Se encontraron ${devices.length} dispositivos en Traccar.`,
-      });
+      setStatus({ type: 'success', message: `Conexión correcta: ${devices.length} dispositivo(s) en Traccar.` });
     } catch (err: any) {
-      setTestStatus({
-        type: 'error',
-        message: `Error al conectar: ${err.message || 'Verifica credenciales o que Traccar esté encendido.'}`,
-      });
+      setStatus({ type: 'error', message: `No se pudo conectar: ${err?.message || 'revisa el usuario, la contraseña y que Traccar esté encendido.'}` });
     }
   };
 
-  const handleSave = () => {
+  const save = () => {
     localStorage.setItem('traccar_user', user);
     localStorage.setItem('traccar_pass', password);
     TraccarService.setCredentials(user, password);
@@ -48,95 +45,62 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md glass-panel rounded-2xl p-6 border border-slate-700/70 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-700">
-          <div className="flex items-center space-x-2">
-            <Server className="w-5 h-5 text-cyan-400" />
-            <h2 className="text-base font-bold text-white">Ajustes de Conexión</h2>
+    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-ink/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="settings-title" className="ut-panel ut-fade-in w-full max-w-md p-5">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <h2 id="settings-title" className="text-base font-bold text-ink">Conexión con Traccar</h2>
+            <p className="mt-0.5 text-xs text-muted">Se guardan solo en este navegador.</p>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
+          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted hover:bg-idle-weak hover:text-ink" aria-label="Cerrar">
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Usuario / Correo de Traccar
-            </label>
+        <div className="space-y-3">
+          <label className="block text-xs font-semibold text-text">
+            Usuario (correo)
             <input
-              type="text"
+              type="email"
+              autoComplete="username"
               value={user}
               onChange={(e) => setUser(e.target.value)}
-              placeholder="juanperzezss@gmail.com"
-              className="w-full px-3 py-2 bg-slate-800/90 rounded-xl border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+              placeholder="usuario@correo.com"
+              className="mt-1 h-9 w-full rounded-lg border border-line-strong bg-white px-3 text-sm font-normal text-ink placeholder:text-idle"
             />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Contraseña de Traccar
-            </label>
+          </label>
+          <label className="block text-xs font-semibold text-text">
+            Contraseña
             <input
               type="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Tu contraseña de Traccar"
-              className="w-full px-3 py-2 bg-slate-800/90 rounded-xl border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+              className="mt-1 h-9 w-full rounded-lg border border-line-strong bg-white px-3 text-sm font-normal text-ink"
             />
-          </div>
-
-          <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/40 text-xs text-slate-400">
-            <p>
-              💡 <b>Nota:</b> El micro-servicio se comunica con el contenedor Traccar mediante el proxy interno configurado en <code>/api</code>.
-            </p>
-          </div>
-
-          {testStatus.type !== 'idle' && (
-            <div
-              className={`p-3 rounded-xl text-xs flex items-center space-x-2 ${
-                testStatus.type === 'testing'
-                  ? 'bg-slate-800 text-slate-300 border border-slate-700'
-                  : testStatus.type === 'success'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-              }`}
-            >
-              {testStatus.type === 'testing' && <RefreshCw className="w-4 h-4 animate-spin text-cyan-400" />}
-              {testStatus.type === 'success' && <CheckCircle className="w-4 h-4 text-emerald-400" />}
-              {testStatus.type === 'error' && <AlertTriangle className="w-4 h-4 text-rose-400" />}
-              <span>{testStatus.message}</span>
-            </div>
-          )}
+          </label>
         </div>
 
-        <div className="mt-6 pt-4 border-t border-slate-700 flex justify-between space-x-3">
-          <button
-            onClick={handleTestConnection}
-            disabled={testStatus.type === 'testing'}
-            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition cursor-pointer"
+        {status.type !== 'idle' && (
+          <p
+            role="status"
+            className={`mt-3 flex items-start gap-2 rounded-lg px-3 py-2 text-xs ${
+              status.type === 'success' ? 'bg-ok-weak text-ok-ink' : status.type === 'error' ? 'bg-bad-weak text-bad-ink' : 'bg-idle-weak text-muted'
+            }`}
           >
-            Probar Conexión
-          </button>
+            {status.type === 'success' && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
+            {status.type === 'error' && <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />}
+            <span>{status.message}</span>
+          </p>
+        )}
 
-          <div className="flex space-x-2">
-            <button
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              onClick={handleSave}
-              className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg shadow-cyan-600/30 transition cursor-pointer"
-            >
-              Guardar Cambios
-            </button>
-          </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" className="ut-btn" onClick={test} disabled={status.type === 'testing' || !user || !password}>
+            Probar conexión
+          </button>
+          <button type="button" className="ut-btn ut-btn--primary" onClick={save} disabled={!user || !password}>
+            Guardar
+          </button>
         </div>
       </div>
     </div>

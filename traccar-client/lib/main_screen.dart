@@ -162,7 +162,7 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               ),
             ],
           ),
-          backgroundColor: reachable ? const Color(0xFF0F766E) : Theme.of(context).colorScheme.error,
+          backgroundColor: reachable ? const Color(0xFF0F6B3A) : Theme.of(context).colorScheme.error,
           duration: const Duration(seconds: 4),
           behavior: SnackBarBehavior.floating,
         ),
@@ -229,7 +229,7 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       messengerKey.currentState?.showSnackBar(
         SnackBar(
           content: Text('📍 Ubicación enviada a ${Preferences.instance.getString(Preferences.url) ?? Preferences.defaultUrl}'),
-          backgroundColor: const Color(0xFF0F766E),
+          backgroundColor: const Color(0xFF0F6B3A),
           duration: const Duration(seconds: 3),
           behavior: SnackBarBehavior.floating,
         ),
@@ -633,7 +633,7 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final activeColor = const Color(0xFF0D9488); // Teal
+    final activeColor = const Color(0xFF1E9E5A); // Verde de estado: rastreo activo (mismo semáforo que Odoo)
     final activeBg = isDark ? activeColor.withOpacity(0.2) : activeColor.withOpacity(0.1);
 
     return Card(

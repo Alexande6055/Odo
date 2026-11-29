@@ -1,0 +1,33 @@
+// Transporte UTA - variables primarias de Odoo 16.
+// Base clara y fria. Azul UTA para accion y seleccion; semaforo fijo en todo el producto.
+// Se carga ANTES de web/static/src/scss/primary_variables.scss, por eso usa los mismos nombres.
+
+$o-community-color: #1b4f9c;
+$o-brand-odoo: $o-community-color;
+$o-brand-primary: $o-community-color;
+
+$o-main-bg-color: #f6f8fa;
+$o-view-background-color: #ffffff;
+$o-main-text-color: #2b3644;
+$o-main-headings-color: #16202c;
+$o-border-color: #e3e8ee;
+
+// Semaforo: verde a tiempo, ambar retraso, rojo parada omitida.
+$o-success: #1e9e5a;
+$o-warning: #e0a100;
+$o-danger: #d64545;
+$o-info: #2f6fb8;
+
+$o-theme-text-colors: (
+    "success": #0f6b3a,
+    "info": #1b4f9c,
+    "warning": #7a5600,
+    "danger": #9b1f1f,
+    "odoo": $o-brand-odoo,
+) !default;
+
+// Barra superior clara: texto oscuro sobre blanco, filete inferior fino.
+$o-navbar-background: #ffffff;
+$o-navbar-border-bottom: 1px solid #e3e8ee;
+$o-navbar-entry-color: #16202c;
+$o-navbar-entry-bg--hover: rgba(27, 79, 156, 0.08);
