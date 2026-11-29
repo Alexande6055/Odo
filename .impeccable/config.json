@@ -1,0 +1,9 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "addons/fleet_traccar/static/lib/leaflet/leaflet.css"
+    ],
+    "ignoreValues": []
+  }
+}
