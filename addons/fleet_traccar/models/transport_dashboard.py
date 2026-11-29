@@ -65,6 +65,56 @@ class TransportDashboard(models.AbstractModel):
         }
 
     @api.model
+    def _ops(self, d_from, d_to, route_id=None):
+        """Cifras de operacion del periodo: flota, kilometraje, cumplimiento, rendimiento por ruta e incidencias por tipo."""
+        Trip = self.env['transport.trip']
+        base = [('date', '>=', d_from), ('date', '<=', d_to)]
+        if route_id:
+            base.append(('route_id', '=', route_id))
+        done = base + [('state', '=', 'completed')]
+        total = Trip.search_count(done)
+        agg = Trip.read_group(done, ['actual_distance:sum', 'duration_real_minutes:avg'], [])
+        agg = agg[0] if agg else {}
+        ok = Trip.search_count(done + [('compliance_status', 'in', ('compliant', 'delayed'))])
+
+        by_route_total = {g['route_id'][0]: g['route_id_count'] for g in Trip.read_group(done, ['route_id'], ['route_id']) if g['route_id']}
+        by_route_ok = {g['route_id'][0]: g['route_id_count'] for g in
+                       Trip.read_group(done + [('compliance_status', '=', 'compliant')], ['route_id'], ['route_id']) if g['route_id']}
+        routes = {r['id']: r for r in self._routes_index()}
+        perf = []
+        for rid, n in by_route_total.items():
+            r = routes.get(rid)
+            if not r:
+                continue
+            perf.append({'id': rid, 'code': r['code'], 'name': r['name'], 'color': r['color'], 'trips': n,
+                         'punctuality': round(by_route_ok.get(rid, 0) * 100.0 / n, 1)})
+        perf.sort(key=lambda x: (x['punctuality'], -x['trips']))
+
+        inc_domain = [('trip_id.date', '>=', d_from), ('trip_id.date', '<=', d_to)]
+        if route_id:
+            inc_domain.append(('route_id', '=', route_id))
+        mix = {g['incident_type']: g['incident_type_count']
+               for g in self.env['transport.trip.incident'].read_group(inc_domain, ['incident_type'], ['incident_type'])}
+
+        Vehicle = self.env['fleet.vehicle']
+        try:
+            from .geo_utils import get_configured_map_web_url
+            live_map_url = get_configured_map_web_url(self.env)
+        except Exception:
+            live_map_url = ''
+        return {
+            'vehicles': Vehicle.search_count([]),
+            'vehicles_online': Vehicle.search_count([('traccar_status', '=', 'online')]),
+            'km': round(agg.get('actual_distance') or 0.0, 1),
+            'avg_duration': round(agg.get('duration_real_minutes') or 0.0, 1),
+            'route_compliance': round(ok * 100.0 / total, 1) if total else None,
+            'routes_perf': perf[:8],
+            'routes_perf_total': len(perf),
+            'incident_mix': mix,
+            'live_map_url': live_map_url,
+        }
+
+    @api.model
     def _gps_kpis(self, d_from, d_to, route_id=None):
         cr = self.env.cr
         rsql = ' AND t.route_id = %s' if route_id else ''
@@ -304,5 +354,6 @@ class TransportDashboard(models.AbstractModel):
             'board': self._board(board_date, route_id, board_limit, board_filter, board_q),
             'route_id': route_id, 'routes_index': self._routes_index(),
             'incidents': recent,
+            'ops': self._ops(d_from, d_to, route_id),
             'map': self._map(route_id, live_index),
         }

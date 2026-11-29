@@ -5,8 +5,8 @@ import { loadCSS, loadJS } from "@web/core/assets";
 import { deserializeDateTime } from "@web/core/l10n/dates";
 import { Component, onMounted, onPatched, onWillUnmount, useExternalListener, useRef, useState } from "@odoo/owl";
 
-const LEAFLET_CSS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-const LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+const LEAFLET_CSS = "/fleet_traccar/static/lib/leaflet/leaflet.css";
+const LEAFLET_JS = "/fleet_traccar/static/lib/leaflet/leaflet.js";
 const CLUSTER_JS = "https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js";
 const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const REFRESH_MS = 30000;
@@ -216,6 +216,20 @@ export class FleetDashboard extends Component {
     }
 
     // ------------------------------------------------------------ barra de estado del dia
+    get incidentMix() {
+        const mix = this.state.data.ops.incident_mix || {};
+        const rows = Object.keys(mix).map((type) => ({
+            type, n: mix[type], label: INCIDENT_LABELS[type] || type,
+            chip: INCIDENT_CHIP[type] || "idle", icon: INCIDENT_ICON[type] || "fa-info-circle",
+        }));
+        const max = Math.max(1, ...rows.map((r) => r.n));
+        return rows.sort((a, b) => b.n - a.n).map((r) => ({ ...r, pct: Math.max(3, Math.round((r.n / max) * 100)) }));
+    }
+
+    punctualityClass(pct) {
+        return pct >= 90 ? "ok" : pct >= 75 ? "warn" : "bad";
+    }
+
     get dayStatus() {
         const s = this.state.data.board.summary;
         const finished = s.ok + s.delayed + s.missed;

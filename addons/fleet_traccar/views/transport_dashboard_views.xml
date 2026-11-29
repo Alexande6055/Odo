@@ -6,17 +6,6 @@
         <field name="tag">fleet_traccar.dashboard</field>
     </record>
 
-    <!-- Vehículos y GPS -->
-    <record id="action_transport_vehicles" model="ir.actions.act_window">
-        <field name="name">Vehículos y GPS</field>
-        <field name="res_model">fleet.vehicle</field>
-        <field name="view_mode">kanban,tree,form</field>
-        <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Registre un bus del servicio universitario.</p>
-            <p>Indique la placa y el IMEI del GPS para vincularlo con Traccar y seguir su posición.</p>
-        </field>
-    </record>
-
     <!-- Posiciones GPS almacenadas -->
     <record id="view_transport_trip_point_tree" model="ir.ui.view">
         <field name="name">transport.trip.point.tree</field>

@@ -1,123 +1,500 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- FORMULARIO DE VEHÍCULO: pestaña de seguimiento GPS -->
-    <record id="fleet_vehicle_view_form_inherit_traccar" model="ir.ui.view">
-        <field name="name">fleet.vehicle.form.inherit.traccar</field>
-        <field name="model">fleet.vehicle</field>
-        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+    <!-- Modelos de buses / vehículos -->
+    <record id="view_transport_vehicle_model_tree" model="ir.ui.view">
+        <field name="name">transport.fleet.vehicle.model.tree</field>
+        <field name="model">fleet.vehicle.model</field>
         <field name="arch" type="xml">
-            <xpath expr="//div[@name='button_box']" position="inside">
-                <button name="action_open_traccar_map" type="object" class="oe_stat_button" icon="fa-compass">
-                    <div class="o_stat_info">
-                        <span class="o_stat_text">Visor en vivo</span>
+            <tree string="Modelos de Buses y Vehículos">
+                <field name="brand_id" string="Marca"/>
+                <field name="name" string="Nombre del Modelo"/>
+                <field name="category_id" string="Categoría" optional="show"/>
+                <field name="seats" string="Plazas" optional="show"/>
+                <field name="default_fuel_type" string="Combustible" optional="show"/>
+                <field name="vehicle_count" string="Unidades"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_transport_vehicle_model_form" model="ir.ui.view">
+        <field name="name">transport.fleet.vehicle.model.form</field>
+        <field name="model">fleet.vehicle.model</field>
+        <field name="arch" type="xml">
+            <form string="Modelo de Bus / Vehículo">
+                <sheet>
+                    <widget name="web_ribbon" title="Archivado" bg_color="bg-danger" attrs="{'invisible': [('active', '=', True)]}"/>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_model_vehicle" type="object" icon="fa-bus" class="oe_stat_button"
+                                attrs="{'invisible': [('vehicle_count', '=', 0)]}">
+                            <field name="vehicle_count" widget="statinfo" string="Unidades"/>
+                        </button>
                     </div>
-                </button>
-            </xpath>
-
-            <xpath expr="//field[@name='vin_sn']" position="after">
-                <field name="gps_imei" placeholder="Ej. 863294040123456"/>
-            </xpath>
-
-            <xpath expr="//notebook" position="inside">
-                <page string="Seguimiento GPS" name="traccar_tracking">
-                    <div class="ut-stats">
-                        <div class="ut-stat">
-                            <div class="ut-stat__label">Estado del GPS</div>
-                            <div class="ut-stat__value" style="font-size:16px">
-                                <field name="traccar_status" widget="badge"
-                                       decoration-success="traccar_status == 'online'"
-                                       decoration-danger="traccar_status == 'offline'"
-                                       decoration-muted="traccar_status not in ('online', 'offline')"/>
-                            </div>
-                        </div>
-                        <div class="ut-stat">
-                            <div class="ut-stat__label">Velocidad</div>
-                            <div class="ut-stat__value"><field name="last_speed"/><small>km/h</small></div>
-                        </div>
-                        <div class="ut-stat">
-                            <div class="ut-stat__label">Última posición recibida</div>
-                            <div class="ut-stat__value" style="font-size:16px"><field name="last_gps_update"/></div>
-                        </div>
-                        <div class="ut-stat">
-                            <div class="ut-stat__label">IMEI del GPS</div>
-                            <div class="ut-stat__value" style="font-size:16px"><field name="gps_imei"/></div>
-                        </div>
+                    <field name="image_128" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <label for="name" string="Nombre del Modelo"/>
+                        <h1>
+                            <field name="name" placeholder="Ej. Bus Urbano AK"/>
+                        </h1>
+                        <label for="brand_id" string="Marca / Fabricante"/>
+                        <h2>
+                            <field name="brand_id" placeholder="Ej. Hino, Mercedes-Benz..."/>
+                        </h2>
                     </div>
-
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <button name="action_register_traccar_device" type="object" string="Vincular con Traccar" class="btn btn-secondary" icon="fa-link"
-                                attrs="{'invisible': [('traccar_device_id', 'not in', (False, 0))]}"/>
-                        <button name="action_sync_traccar_positions" type="object" string="Sincronizar posición ahora" class="btn btn-primary" icon="fa-refresh"
-                                attrs="{'invisible': [('traccar_device_id', 'in', (False, 0))]}"/>
-                        <button name="action_open_traccar_native_web" type="object" string="Abrir Traccar" class="btn btn-secondary" icon="fa-external-link"/>
-                    </div>
-
-                    <div class="mb-3">
-                        <field name="traccar_map_iframe" widget="html" nolabel="1"/>
-                    </div>
-
-                    <group>
-                        <group string="Dispositivo en Traccar">
-                            <field name="traccar_device_id"/>
-                            <field name="osm_map_url" widget="url" text="Ver en OpenStreetMap"/>
+                    <group col="2">
+                        <group string="Clasificación">
+                            <field name="active" invisible="1"/>
+                            <field name="vehicle_type" invisible="1"/>
+                            <field name="category_id" string="Categoría" options="{'no_create_edit': True}"/>
+                            <field name="model_year" string="Año de Modelo"/>
+                            <field name="seats" string="Capacidad de Asientos"/>
+                            <field name="doors" string="Número de Puertas"/>
                         </group>
-                        <group string="Detalle de la última posición">
-                            <field name="last_latitude"/>
-                            <field name="last_longitude"/>
+                        <group string="Especificaciones Base">
+                            <field name="default_fuel_type" string="Combustible" required="1"/>
+                            <field name="transmission" string="Transmisión"/>
+                            <field name="horsepower" string="Potencia (CV)"/>
+                            <label for="power" string="Potencia (kW)"/>
+                            <div class="o_row d-inline-flex align-items-center gap-1">
+                                <field name="power" class="oe_inline"/><span>kW</span>
+                            </div>
                         </group>
                     </group>
-                </page>
-            </xpath>
+                </sheet>
+            </form>
         </field>
     </record>
 
-    <!-- LISTA: estado del GPS -->
-    <record id="fleet_vehicle_view_tree_inherit_traccar" model="ir.ui.view">
-        <field name="name">fleet.vehicle.tree.inherit.traccar</field>
-        <field name="model">fleet.vehicle</field>
-        <field name="inherit_id" ref="fleet.fleet_vehicle_view_tree"/>
+    <record id="view_transport_vehicle_model_search" model="ir.ui.view">
+        <field name="name">transport.fleet.vehicle.model.search</field>
+        <field name="model">fleet.vehicle.model</field>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='state_id']" position="before">
-                <field name="gps_imei" optional="hide"/>
-                <field name="traccar_status" widget="badge"
-                       decoration-success="traccar_status == 'online'"
-                       decoration-danger="traccar_status == 'offline'"
-                       decoration-muted="traccar_status not in ('online', 'offline')"
-                       optional="show"/>
-                <field name="last_speed" optional="show"/>
-                <field name="last_gps_update" optional="show"/>
-            </xpath>
+            <search string="Buscar Modelos">
+                <field name="name" string="Modelo"/>
+                <field name="brand_id" string="Marca"/>
+                <group expand="1" string="Agrupar por">
+                    <filter name="groupby_brand" string="Marca" context="{'group_by': 'brand_id'}"/>
+                    <filter name="groupby_category" string="Categoría" context="{'group_by': 'category_id'}"/>
+                </group>
+            </search>
         </field>
     </record>
 
-    <!-- KANBAN: telemetría en cada tarjeta -->
+    <record id="action_transport_vehicle_model" model="ir.actions.act_window">
+        <field name="name">Modelos de Buses / Vehículos</field>
+        <field name="res_model">fleet.vehicle.model</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('vehicle_type', '=', 'car')]</field>
+        <field name="context">{'default_vehicle_type': 'car', 'search_default_groupby_brand': True}</field>
+        <field name="search_view_id" ref="view_transport_vehicle_model_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'tree', 'view_id': ref('view_transport_vehicle_model_tree')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_transport_vehicle_model_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Cree un nuevo modelo de bus o vehículo universitario.
+            </p>
+            <p>
+                Defina la marca, capacidad de asientos y especificaciones estándar del vehículo.
+            </p>
+        </field>
+    </record>
+
+    <!-- Acción principal: directorio de vehículos -->
+    <record id="action_transport_fleet_vehicle" model="ir.actions.act_window">
+        <field name="name">Vehículos y Buses Universitarios</field>
+        <field name="res_model">fleet.vehicle</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                ¡Registra el primer bus o vehículo de la flota universitaria!
+            </p>
+            <p>
+                Asocia cada unidad con su código IMEI de Traccar GPS para monitoreo satelital en tiempo real.
+            </p>
+        </field>
+    </record>
+
+    <record id="fleet.fleet_vehicle_action" model="ir.actions.act_window">
+        <field name="name">Vehículos y Buses Universitarios</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="context">{}</field>
+    </record>
+
+    <!-- Tarjetas de vehículo: placa, estado del GPS y datos de operación -->
     <record id="fleet_vehicle_view_kanban_inherit_traccar" model="ir.ui.view">
         <field name="name">fleet.vehicle.kanban.inherit.traccar</field>
         <field name="model">fleet.vehicle</field>
         <field name="inherit_id" ref="fleet.fleet_vehicle_view_kanban"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='state_id']" position="after">
-                <field name="traccar_status"/>
-                <field name="last_speed"/>
-                <field name="last_gps_update"/>
-                <field name="gps_imei"/>
-                <field name="traccar_device_id"/>
-            </xpath>
+            <xpath expr="//kanban" position="replace">
+                <kanban class="o_transport_vehicle_cards_grid" create="true" quick_create="false"
+                        records_draggable="false" group_create="false" sample="0">
+                    <field name="id"/>
+                    <field name="active"/>
+                    <field name="license_plate"/>
+                    <field name="model_id"/>
+                    <field name="model_display_short"/>
+                    <field name="driver_id"/>
+                    <field name="location"/>
+                    <field name="seats"/>
+                    <field name="image_128"/>
+                    <field name="gps_imei"/>
+                    <field name="traccar_device_id"/>
+                    <field name="traccar_status"/>
+                    <field name="traccar_status_label"/>
+                    <field name="last_speed"/>
+                    <field name="last_gps_update"/>
+                    <templates>
+                        <t t-name="kanban-box">
+                            <div class="oe_kanban_global_click ut-kcard ut-vcard">
+                                <div class="ut-vcard__head">
+                                    <div class="ut-vcard__avatar">
+                                        <img t-if="record.image_128.raw_value"
+                                             t-att-src="kanban_image('fleet.vehicle', 'image_128', record.id.raw_value)" alt="Vehículo"/>
+                                        <i t-else="" class="fa fa-bus" title="Bus universitario"/>
+                                    </div>
+                                    <div class="ut-vcard__id">
+                                        <div class="ut-vcard__plate"><t t-esc="record.license_plate.value || 'SIN PLACA'"/></div>
+                                        <div class="ut-kcard__sub text-truncate" t-att-title="record.model_display_short.value">
+                                            <t t-esc="record.model_display_short.value || 'Bus universitario'"/>
+                                        </div>
+                                    </div>
+                                    <span t-if="record.traccar_status_label.raw_value == 'online'" class="ut-chip ut-chip--ok">En línea</span>
+                                    <span t-elif="record.traccar_status_label.raw_value == 'offline'" class="ut-chip ut-chip--bad">Sin conexión</span>
+                                    <span t-else="" class="ut-chip ut-chip--idle">Sin GPS</span>
+                                </div>
 
-            <xpath expr="//strong[hasclass('o_kanban_record_title')]" position="before">
-                <div class="mb-1 d-flex flex-wrap gap-1">
-                    <span t-if="record.traccar_status.raw_value == 'online'" class="ut-chip ut-chip--ok">GPS en línea</span>
-                    <span t-elif="record.traccar_status.raw_value == 'offline'" class="ut-chip ut-chip--bad">GPS sin conexión</span>
-                    <span t-elif="record.traccar_status.raw_value == 'simulado'" class="ut-chip ut-chip--idle">Posición simulada</span>
-                    <span t-else="" class="ut-chip ut-chip--idle">GPS sin estado</span>
-                    <span t-if="record.last_speed.raw_value &gt; 0" class="ut-chip ut-chip--live"><field name="last_speed"/> km/h</span>
-                </div>
-            </xpath>
+                                <div class="ut-vcard__nums">
+                                    <div>
+                                        <div class="ut-kcard__sub">Velocidad</div>
+                                        <div class="ut-vcard__num">
+                                            <t t-if="record.traccar_status_label.raw_value == 'online' and record.last_speed.raw_value &lt;= 0">Detenido</t>
+                                            <t t-else=""><t t-esc="record.last_speed.value"/> <small>km/h</small></t>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="ut-kcard__sub">Capacidad</div>
+                                        <div class="ut-vcard__num">
+                                            <t t-if="record.seats.raw_value"><t t-esc="record.seats.raw_value"/> <small>asientos</small></t>
+                                            <t t-else=""><span class="ut-kcard__sub">Por definir</span></t>
+                                        </div>
+                                    </div>
+                                </div>
 
-            <xpath expr="//div[hasclass('oe_kanban_details')]/ul" position="inside">
-                <li t-if="record.last_gps_update.value">
-                    <small class="text-muted">Última posición: <field name="last_gps_update"/></small>
-                </li>
+                                <div class="ut-vcard__meta">
+                                    <div><i class="fa fa-user-o" title="Conductor"/>
+                                        <t t-if="record.driver_id.raw_value"><field name="driver_id"/></t>
+                                        <span t-else="" class="ut-kcard__sub">Sin conductor asignado</span>
+                                    </div>
+                                    <div><i class="fa fa-map-marker" title="Campus base"/>
+                                        <t t-if="record.location.raw_value"><field name="location"/></t>
+                                        <span t-else="" class="ut-kcard__sub">Campus no asignado</span>
+                                    </div>
+                                    <div t-if="record.gps_imei.raw_value" class="ut-kcard__sub ut-num">
+                                        <i class="fa fa-microchip" title="IMEI"/> IMEI <field name="gps_imei"/>
+                                    </div>
+                                    <div t-if="record.last_gps_update.value" class="ut-kcard__sub ut-num">
+                                        <i class="fa fa-clock-o" title="Última señal"/> Última señal <field name="last_gps_update"/>
+                                    </div>
+                                </div>
+
+                                <div class="ut-vcard__foot">
+                                    <button name="action_open_traccar_map" type="object" class="btn btn-sm btn-primary flex-grow-1"
+                                            title="Abrir el mapa en vivo con este bus">
+                                        <i class="fa fa-compass me-1"/>Mapa en vivo
+                                    </button>
+                                    <button name="action_sync_traccar_positions" type="object" class="btn btn-sm btn-secondary"
+                                            title="Traer la última posición desde Traccar">
+                                        <i class="fa fa-refresh"/>
+                                    </button>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Ficha del vehículo -->
+    <record id="fleet_vehicle_view_form_inherit_traccar" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.inherit.traccar</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="replace">
+                <form string="Ficha de Unidad de Transporte" js_class="fleet_form" class="o_fleet_form o_transport_vehicle_form">
+                    <field name="service_activity" invisible="1"/>
+                    <field name="state_id" invisible="1"/>
+                    <field name="active" invisible="1"/>
+                    <field name="vehicle_type" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="country_code" invisible="1"/>
+                    <field name="traccar_status" invisible="1"/>
+
+                    <sheet>
+                        <!-- Cinta únicamente si la unidad está archivada (evita solapamiento con button_box) -->
+                        <widget name="web_ribbon" title="Archivado / Retirado" bg_color="bg-danger"
+                                attrs="{'invisible': [('active', '=', True)]}"/>
+
+                        <!-- Botones de acceso rápido -->
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_open_traccar_map"
+                                    type="object"
+                                    class="oe_stat_button"
+                                    icon="fa-compass"
+                                    help="Abrir mapa en vivo centrado en este vehículo">
+                                <div class="o_stat_info">
+                                    <span class="o_stat_value">
+                                        <field name="last_speed" class="oe_inline"/> km/h
+                                    </span>
+                                    <span class="o_stat_text">Mapa en Vivo</span>
+                                </div>
+                            </button>
+                            <button name="open_assignation_logs"
+                                    type="object"
+                                    class="oe_stat_button"
+                                    icon="fa-id-card-o"
+                                    help="Ver historial de conductores asignados">
+                                <field name="history_count" widget="statinfo" string="Choferes"/>
+                            </button>
+                            <button name="return_action_to_open"
+                                    type="object"
+                                    class="oe_stat_button"
+                                    icon="fa-wrench"
+                                    context="{'xml_id':'fleet_vehicle_log_services_action', 'search_default_inactive': not active}"
+                                    attrs="{'invisible': [('service_activity', '!=', 'none')]}"
+                                    help="Ver registros de servicios y mantenimiento">
+                                <field name="service_count" widget="statinfo" string="Servicios"/>
+                            </button>
+                            <button name="return_action_to_open"
+                                    type="object"
+                                    class="oe_stat_button text-danger"
+                                    icon="fa-wrench"
+                                    context="{'xml_id':'fleet_vehicle_log_services_action', 'search_default_inactive': not active}"
+                                    attrs="{'invisible': [('service_activity', '!=', 'overdue')]}"
+                                    help="Ver servicios vencidos">
+                                <field name="service_count" widget="statinfo" string="Servicios"/>
+                            </button>
+                            <button name="return_action_to_open"
+                                    type="object"
+                                    class="oe_stat_button text-warning"
+                                    icon="fa-wrench"
+                                    context="{'xml_id':'fleet_vehicle_log_services_action', 'search_default_inactive': not active}"
+                                    attrs="{'invisible': [('service_activity', '!=', 'today')]}"
+                                    help="Ver servicios programados hoy">
+                                <field name="service_count" widget="statinfo" string="Servicios"/>
+                            </button>
+                            <button name="return_action_to_open"
+                                    type="object"
+                                    class="oe_stat_button"
+                                    icon="fa-tachometer"
+                                    context="{'xml_id':'fleet_vehicle_odometer_action'}"
+                                    help="Ver registros de odómetro">
+                                <field name="odometer_count" widget="statinfo" string="Odómetro"/>
+                            </button>
+                        </div>
+
+                        <!-- Avatar del vehículo -->
+                        <field name="image_128" widget="image" class="oe_avatar"/>
+
+                        <!-- Encabezado jerárquico limpio: Placa + Estado GPS en línea + Modelo -->
+                        <div class="oe_title">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="text-muted small">Unidad registrada</span>
+                                <field name="traccar_status_label" widget="badge"
+                                       decoration-success="traccar_status_label == 'online'"
+                                       decoration-danger="traccar_status_label == 'offline'"
+                                       decoration-info="traccar_status_label == 'unknown'"/>
+                            </div>
+                            <h1 class="mb-1">
+                                <field name="license_plate" placeholder="Ej. TBA-1001" class="oe_inline"/>
+                            </h1>
+                            <div class="d-flex align-items-baseline gap-2">
+                                <label for="model_id" string="Modelo:" class="o_form_label mb-0 fw-semibold"/>
+                                <h3 class="mb-0 flex-grow-1">
+                                    <field name="model_id" placeholder="Seleccione marca y modelo del bus..."/>
+                                </h3>
+                            </div>
+                        </div>
+
+                        <!-- Ficha Principal Balanceada (5 campos izq. / 5 campos der., sin campos corporativos de renting) -->
+                        <group col="2" class="mt-3">
+                            <group string="Operación y Asignación">
+                                <field name="driver_id" string="Conductor Asignado"
+                                       domain="['|', ('company_id', '=', False), ('company_id', '=', company_id)]"/>
+                                <field name="manager_id" string="Responsable de Flota" domain="[('share', '=', False)]"/>
+                                <field name="location" string="Campus Base / Ubicación" placeholder="Ej. Campus Huachi"/>
+                                <field name="category_id" string="Categoría"/>
+                                <field name="seats" string="Capacidad (Asientos)"/>
+                            </group>
+                            <group string="Identificación y Rastreo">
+                                <field name="gps_imei" string="Código IMEI GPS (Traccar)" placeholder="Ej. 8632940401001"/>
+                                <field name="vin_sn" string="Número de Chasis / VIN" placeholder="Ej. 1HGCR2F83HA000000"/>
+                                <field name="model_year" string="Año de Fabricación"/>
+                                <field name="acquisition_date" string="Fecha de Registro"/>
+                                <label for="odometer" string="Odómetro Actual"/>
+                                <div class="o_row d-inline-flex align-items-center gap-2">
+                                    <field name="odometer" class="oe_inline"/>
+                                    <field name="odometer_unit" class="oe_inline" style="max-width: 70px;"/>
+                                </div>
+                            </group>
+                        </group>
+
+                        <!-- Pestañas de Detalle Profesional -->
+                        <notebook>
+                            <!-- Seguimiento GPS -->
+                            <page string="Seguimiento GPS" name="traccar_tracking">
+                                <div class="ut-stats">
+                                    <div class="ut-stat">
+                                        <div class="ut-stat__label">Estado del GPS</div>
+                                        <div class="ut-stat__value" style="font-size:16px">
+                                            <field name="traccar_status_label" widget="badge"
+                                                   decoration-success="traccar_status_label == 'online'"
+                                                   decoration-danger="traccar_status_label == 'offline'"
+                                                   decoration-muted="traccar_status_label == 'unknown'"/>
+                                        </div>
+                                    </div>
+                                    <div class="ut-stat">
+                                        <div class="ut-stat__label">Velocidad</div>
+                                        <div class="ut-stat__value"><field name="last_speed"/><small>km/h</small></div>
+                                    </div>
+                                    <div class="ut-stat">
+                                        <div class="ut-stat__label">Última posición recibida</div>
+                                        <div class="ut-stat__value" style="font-size:16px"><field name="last_gps_update"/></div>
+                                    </div>
+                                    <div class="ut-stat">
+                                        <div class="ut-stat__label">ID en Traccar</div>
+                                        <div class="ut-stat__value" style="font-size:16px"><field name="traccar_device_id"/></div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    <button name="action_register_traccar_device" type="object" string="Vincular con Traccar"
+                                            class="btn btn-primary" icon="fa-link"
+                                            attrs="{'invisible': [('traccar_device_id', 'not in', (False, 0))]}"/>
+                                    <button name="action_sync_traccar_positions" type="object" string="Sincronizar posición ahora"
+                                            class="btn btn-primary" icon="fa-refresh"
+                                            attrs="{'invisible': [('traccar_device_id', 'in', (False, 0))]}"/>
+                                    <button name="action_open_traccar_map" type="object" string="Mapa en vivo en pantalla completa"
+                                            class="btn btn-secondary" icon="fa-external-link"/>
+                                    <button name="action_open_traccar_native_web" type="object" string="Abrir Traccar"
+                                            class="btn btn-secondary" icon="fa-dashboard"/>
+                                </div>
+
+                                <div class="mb-3">
+                                    <field name="traccar_map_iframe" widget="html" nolabel="1"/>
+                                </div>
+
+                                <group col="2">
+                                    <group string="Última posición">
+                                        <field name="last_latitude" string="Latitud"/>
+                                        <field name="last_longitude" string="Longitud"/>
+                                    </group>
+                                    <group string="Enlaces">
+                                        <field name="gps_imei" string="IMEI del GPS"/>
+                                        <field name="osm_map_url" string="OpenStreetMap" widget="url" text="Abrir ubicación en OpenStreetMap"/>
+                                    </group>
+                                </group>
+                            </page>
+
+                            <!-- Pestaña 2: Ficha Técnica del Bus -->
+                            <page string="Especificaciones Técnicas" name="model_technical">
+                                <group col="2">
+                                    <group string="Carrocería">
+                                        <field name="transmission" string="Transmisión"/>
+                                        <field name="color" string="Color"/>
+                                        <field name="doors" string="Número de Puertas"/>
+                                    </group>
+                                    <group string="Motorización">
+                                        <field name="fuel_type" string="Tipo de Combustible"/>
+                                        <field name="horsepower" string="Potencia (CV)"/>
+                                        <label for="power" string="Potencia (kW)"/>
+                                        <div class="o_row d-inline-flex align-items-center gap-1">
+                                            <field name="power" class="oe_inline"/><span>kW</span>
+                                        </div>
+                                    </group>
+                                </group>
+                            </page>
+
+                            <!-- Pestaña 3: Adquisición y Observaciones -->
+                            <page string="Adquisición y Observaciones" name="vehicle_notes">
+                                <group col="2">
+                                    <group string="Valoración de Unidad">
+                                        <field name="car_value" string="Valor de Adquisición" widget="monetary"/>
+                                        <field name="net_car_value" string="Valor Neto Actual" widget="monetary"/>
+                                    </group>
+                                </group>
+                                <separator string="Notas Operativas y Mantenimiento"/>
+                                <field name="description" nolabel="1"
+                                       placeholder="Registre aquí novedades técnicas, observaciones de ruta o historial de mantenimiento..."/>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Lista de vehículos -->
+    <record id="fleet_vehicle_view_tree_inherit_traccar" model="ir.ui.view">
+        <field name="name">fleet.vehicle.tree.inherit.traccar</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//tree" position="replace">
+                <tree string="Vehículos y Buses Universitarios" sample="0">
+                    <field name="active" invisible="1"/>
+                    <field name="license_plate" string="Placa"/>
+                    <field name="model_id" string="Modelo del Bus"/>
+                    <field name="driver_id" string="Conductor Asignado" widget="many2one_avatar" optional="show"/>
+                    <field name="location" string="Campus Base" optional="show"/>
+                    <field name="seats" string="Plazas" optional="show"/>
+                    <field name="gps_imei" string="IMEI GPS" optional="show"/>
+                    <field name="traccar_status_label" string="Estado GPS" widget="badge"
+                           decoration-success="traccar_status_label == 'online'"
+                           decoration-danger="traccar_status_label == 'offline'"
+                           decoration-info="traccar_status_label == 'unknown'"/>
+                    <field name="last_speed" string="Velocidad (km/h)" optional="show"/>
+                    <field name="last_gps_update" string="Última Señal GPS" optional="show"/>
+                    <field name="acquisition_date" string="Fecha de Registro" optional="hide"/>
+                </tree>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Búsqueda -->
+    <record id="fleet_vehicle_view_search_inherit_traccar" model="ir.ui.view">
+        <field name="name">fleet.vehicle.search.inherit.traccar</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="replace">
+                <search string="Buscar Vehículos">
+                    <field name="name" string="Placa o Modelo"
+                           filter_domain="['|', ('name', 'ilike', self), ('license_plate', 'ilike', self)]"/>
+                    <field name="license_plate" string="Placa"/>
+                    <field name="driver_id" string="Conductor"/>
+                    <field name="model_id" string="Modelo"/>
+                    <field name="gps_imei" string="IMEI GPS"/>
+                    <field name="location" string="Campus Base"/>
+                    <separator/>
+                    <filter string="GPS En Línea" name="gps_online" domain="[('traccar_status', '=', 'online')]"/>
+                    <filter string="GPS Desconectado" name="gps_offline" domain="[('traccar_status', '=', 'offline')]"/>
+                    <separator/>
+                    <filter string="Con Conductor" name="with_driver" domain="[('driver_id', '!=', False)]"/>
+                    <filter string="Sin Conductor" name="without_driver" domain="[('driver_id', '=', False)]"/>
+                    <separator/>
+                    <filter string="Archivados" name="inactive" domain="[('active', '=', False)]"/>
+                    <group expand="0" string="Agrupar por">
+                        <filter string="Conductor" name="groupby_driver" context="{'group_by': 'driver_id'}"/>
+                        <filter string="Modelo" name="groupby_model" context="{'group_by': 'model_id'}"/>
+                        <filter string="Campus Base" name="groupby_location" context="{'group_by': 'location'}"/>
+                        <filter string="Estado GPS" name="groupby_gps" context="{'group_by': 'traccar_status'}"/>
+                    </group>
+                </search>
             </xpath>
         </field>
     </record>

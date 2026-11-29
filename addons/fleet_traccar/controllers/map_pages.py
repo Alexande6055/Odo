@@ -15,7 +15,7 @@ from ..models.ui_helpers import clean_stop_name
 PAGE = """<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mapa</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/fleet_traccar/static/lib/leaflet/leaflet.css">
 <style>
 :root{--ink:#16202c;--text:#2b3644;--muted:#5b6776;--line:#e3e8ee;--primary:#1b4f9c;--ok:#1e9e5a;--warn:#e0a100;--bad:#d64545;--dev:#0e7490;--idle:#8a94a3}
 html,body,#map{height:100%;margin:0}
@@ -43,7 +43,7 @@ body{font:13px/1.35 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-
 <div class="panel toggles" id="toggles" role="group" aria-label="Capas del mapa"></div>
 <div class="panel legend" id="legend"></div>
 <div class="panel empty" id="empty" hidden></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/fleet_traccar/static/lib/leaflet/leaflet.js"></script>
 <script>
 const D = __DATA__;
 const ICON = {

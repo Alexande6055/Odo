@@ -239,6 +239,31 @@
     .ut-skel__row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; span { height: 96px; border-radius: var(--ut-radius); background: #eceff3; animation: ut-pulse 1.4s ease-in-out infinite; } }
     .ut-skel__block { height: 360px; border-radius: var(--ut-radius); background: #eceff3; animation: ut-pulse 1.4s ease-in-out infinite; &--hero { height: 150px; } }
 
+
+    // ---------------- operacion del periodo ----------------
+    .ut-h4 { font-size: 13px; font-weight: 650; color: var(--ut-ink); margin: 0 0 10px; }
+    .ut-ops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--ut-line); }
+    .ut-ops__item {
+        display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-right: 1px solid var(--ut-line);
+        &:last-child { border-right: 0; }
+        strong { font-size: 24px; font-weight: 650; color: var(--ut-ink); line-height: 1.2; small { font-size: 12px; font-weight: 500; color: var(--ut-muted); } }
+    }
+    .ut-ops__label { font-size: 12px; font-weight: 500; color: var(--ut-muted); }
+    .ut-ops__hint { font-size: 12px; color: var(--ut-muted); }
+    .ut-ops__note { font-size: 12px; color: var(--ut-muted); margin: 8px 0 0; }
+    .ut-ops__cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 16px; }
+    .ut-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px;
+        button, .ut-bars__row { display: grid; grid-template-columns: minmax(92px, 150px) minmax(0, 1fr) 48px; align-items: center; gap: 10px; width: 100%; padding: 5px 6px; border: 0; background: none; border-radius: 8px; text-align: left; font: inherit; color: var(--ut-text); }
+        button { cursor: pointer; transition: background 120ms var(--ut-ease), transform 140ms var(--ut-ease); &:active { transform: scale(0.99); } }
+    }
+    @media (hover: hover) and (pointer: fine) { .ut-bars button:hover { background: var(--ut-bg); } }
+    .ut-bars__name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .ut-bars__track { height: 8px; border-radius: 99px; background: var(--ut-idle-weak); overflow: hidden; display: block; }
+    .ut-bars__fill { display: block; height: 100%; border-radius: 99px; background: var(--ut-idle);
+        &--ok { background: var(--ut-ok); } &--warn { background: var(--ut-warn); } &--bad { background: var(--ut-bad); }
+        &--dev { background: var(--ut-dev); } &--live { background: var(--ut-primary); } &--idle { background: var(--ut-idle); } }
+    .ut-bars__val { text-align: right; font-weight: 600; color: var(--ut-ink); font-size: 13px; }
+
     // ---------------- entrada unica del panel ----------------
     .ut-rise { animation: ut-rise 260ms var(--ut-ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
 }
@@ -292,4 +317,11 @@
     .ut-dash .ut-board th:nth-child(7), .ut-dash .ut-board td:nth-child(7),
     .ut-dash .ut-board th:nth-child(8), .ut-dash .ut-board td:nth-child(8) { display: none; }
     .ut-dash .ut-board .ut-board__sub { max-width: 110px; }
+}
+
+@media (max-width: 900px) {
+    .ut-dash .ut-ops { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ut-dash .ut-ops__item:nth-child(2) { border-right: 0; }
+    .ut-dash .ut-ops__item:nth-child(-n+2) { border-bottom: 1px solid var(--ut-line); }
+    .ut-dash .ut-ops__cols { grid-template-columns: minmax(0, 1fr); }
 }

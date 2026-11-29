@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Sistema de Transporte Universitario y Monitoreo Traccar GPS',
-    'version': '16.0.3.0.0',
+    'version': '16.0.3.1.0',
     'summary': 'Gestión de rutas universitarias, paradas, recorridos, detección de incidencias e integración GPS con Traccar',
     'description': """
 Sistema Integral de Transporte y Monitoreo GPS para la Universidad Técnica de Ambato.

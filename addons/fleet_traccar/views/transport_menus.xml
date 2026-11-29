@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Se ocultan las aplicaciones de Odoo que este sistema no usa (Conversaciones y Flota nativa). -->
+    <record id="mail.menu_root_discuss" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+    <record id="fleet.menu_root" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+
     <!-- Aplicación: Transporte Universitario. Un solo nivel: cada sección a un clic. -->
     <menuitem id="menu_transport_root"
               name="Transporte Universitario"
@@ -33,7 +41,7 @@
     <menuitem id="menu_transport_fleet_vehicles_action"
               name="Vehículos y GPS"
               parent="menu_transport_root"
-              action="action_transport_vehicles"
+              action="action_transport_fleet_vehicle"
               sequence="40"/>
 
     <menuitem id="menu_transport_metrics_action"
@@ -46,6 +54,12 @@
               name="Configuración"
               parent="menu_transport_root"
               sequence="90"/>
+
+    <menuitem id="menu_transport_vehicle_models_action"
+              name="Modelos de buses"
+              parent="menu_transport_config_group"
+              action="action_transport_vehicle_model"
+              sequence="5"/>
 
     <menuitem id="menu_transport_config_settings_action"
               name="Ajustes de Traccar"

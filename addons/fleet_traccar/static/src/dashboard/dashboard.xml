@@ -375,7 +375,75 @@
                         </div>
                     </section>
 
-                    <section class="ut-card ut-rise" style="--i: 5" aria-label="Incidencias recientes">
+                    <!-- ------------------- Operacion del periodo ------------------- -->
+                    <section class="ut-card ut-rise" style="--i: 5" aria-label="Operación del periodo">
+                        <t t-set="ops" t-value="state.data.ops"/>
+                        <div class="ut-card__head">
+                            <h2 class="ut-h3">Operación del periodo</h2>
+                            <a t-if="ops.live_map_url" class="ut-link" t-att-href="ops.live_map_url" target="_blank" rel="noopener">
+                                <i class="fa fa-external-link"/> Abrir mapa en vivo
+                            </a>
+                        </div>
+                        <div class="ut-ops">
+                            <div class="ut-ops__item">
+                                <span class="ut-ops__label">Flota en ruta</span>
+                                <strong class="ut-num"><t t-esc="state.data.live_total"/><small> de <t t-esc="ops.vehicles"/> buses</small></strong>
+                                <span class="ut-ops__hint"><t t-esc="ops.vehicles_online"/> con GPS en línea</span>
+                            </div>
+                            <div class="ut-ops__item">
+                                <span class="ut-ops__label">Cumplimiento de ruta</span>
+                                <strong class="ut-num">
+                                    <t t-if="ops.route_compliance !== null"><t t-esc="num(ops.route_compliance)"/><small>%</small></t>
+                                    <t t-else="">—</t>
+                                </strong>
+                                <span class="ut-ops__hint">Recorridos terminados sin incumplir</span>
+                            </div>
+                            <div class="ut-ops__item">
+                                <span class="ut-ops__label">Kilometraje recorrido</span>
+                                <strong class="ut-num"><t t-esc="num(ops.km)"/><small> km</small></strong>
+                                <span class="ut-ops__hint">En recorridos terminados</span>
+                            </div>
+                            <div class="ut-ops__item">
+                                <span class="ut-ops__label">Duración promedio</span>
+                                <strong class="ut-num"><t t-esc="num(ops.avg_duration)"/><small> min</small></strong>
+                                <span class="ut-ops__hint">Por recorrido</span>
+                            </div>
+                        </div>
+                        <div class="ut-ops__cols">
+                            <div>
+                                <h3 class="ut-h4">Puntualidad por ruta</h3>
+                                <p class="ut-ops__note" t-if="!ops.routes_perf.length">Aún no hay recorridos terminados en el periodo.</p>
+                                <ul class="ut-bars" t-if="ops.routes_perf.length">
+                                    <li t-foreach="ops.routes_perf" t-as="r" t-key="r.id">
+                                        <button type="button" t-on-click="() => this.setRoute(r.id)" t-att-title="r.name + ' · ' + r.trips + ' recorridos'">
+                                            <span class="ut-bars__name"><i class="ut-legend__swatch" t-attf-style="background: #{r.color}"/><strong t-esc="r.code"/></span>
+                                            <span class="ut-bars__track"><i t-att-class="'ut-bars__fill ut-bars__fill--' + punctualityClass(r.punctuality)" t-attf-style="width: #{r.punctuality}%"/></span>
+                                            <span class="ut-bars__val ut-num"><t t-esc="num(r.punctuality)"/>%</span>
+                                        </button>
+                                    </li>
+                                </ul>
+                                <p class="ut-ops__note" t-if="ops.routes_perf_total > ops.routes_perf.length">
+                                    Se muestran las <t t-esc="ops.routes_perf.length"/> rutas con menor puntualidad de <t t-esc="ops.routes_perf_total"/>.
+                                </p>
+                            </div>
+                            <div>
+                                <h3 class="ut-h4">Incidencias por tipo</h3>
+                                <t t-set="mix" t-value="incidentMix"/>
+                                <p class="ut-ops__note" t-if="!mix.length">Sin incidencias en el periodo.</p>
+                                <ul class="ut-bars" t-if="mix.length">
+                                    <li t-foreach="mix" t-as="m" t-key="m.type">
+                                        <div class="ut-bars__row">
+                                            <span class="ut-bars__name"><span class="ut-chip" t-att-class="'ut-chip--' + m.chip"><i class="fa" t-att-class="m.icon"/> <t t-esc="m.label"/></span></span>
+                                            <span class="ut-bars__track"><i class="ut-bars__fill" t-att-class="'ut-bars__fill--' + m.chip" t-attf-style="width: #{m.pct}%"/></span>
+                                            <span class="ut-bars__val ut-num" t-esc="m.n"/>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="ut-card ut-rise" style="--i: 6" aria-label="Incidencias recientes">
                         <div class="ut-card__head">
                             <h2 class="ut-h3">Incidencias recientes</h2>
                             <button type="button" class="ut-link" t-on-click="() => this.openAction('fleet_traccar.action_transport_trip_incident')">Ver todas</button>
