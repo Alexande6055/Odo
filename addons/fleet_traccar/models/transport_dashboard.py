@@ -10,6 +10,8 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 
+from .ui_helpers import local_dt
+
 ROUTE_COLORS = ['#2f6fb8', '#8b5e34', '#6b7a1f', '#b45f06', '#4b5563', '#7c3a3a', '#0f766e', '#a16207']
 BOARD_PAGE = 40
 BOARD_MAX = 400
@@ -28,7 +30,7 @@ class TransportDashboard(models.AbstractModel):
     # ------------------------------------------------------------------ utilidades
     @api.model
     def _local_today(self):
-        return fields.Datetime.context_timestamp(self, fields.Datetime.now()).date()
+        return local_dt(self, fields.Datetime.now()).date()
 
     @api.model
     def _iso(self, dt):

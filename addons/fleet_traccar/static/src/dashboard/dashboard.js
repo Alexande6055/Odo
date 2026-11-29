@@ -17,14 +17,14 @@ const ROUTE_MENU_MAX = 60;    // resultados visibles del selector de ruta (el re
 
 const INCIDENT_LABELS = {
     delay: "Retraso", missed_stop: "Parada omitida", route_deviation: "Desvío de ruta",
-    incomplete_trip: "Recorrido incompleto", gps_lost: "Pérdida de señal GPS", other: "Otra incidencia",
+    incomplete_trip: "Recorrido incompleto", gps_lost: "Pérdida de señal GPS", accident: "Accidente o avería", other: "Otra incidencia",
 };
 const INCIDENT_CHIP = {
-    delay: "warn", missed_stop: "bad", route_deviation: "dev", incomplete_trip: "bad", gps_lost: "idle", other: "idle",
+    delay: "warn", missed_stop: "bad", route_deviation: "dev", incomplete_trip: "bad", gps_lost: "idle", accident: "bad", other: "idle",
 };
 const INCIDENT_ICON = {
     delay: "fa-clock-o", missed_stop: "fa-times-circle", route_deviation: "fa-random",
-    incomplete_trip: "fa-ban", gps_lost: "fa-signal", other: "fa-info-circle",
+    incomplete_trip: "fa-ban", gps_lost: "fa-signal", accident: "fa-warning", other: "fa-info-circle",
 };
 
 const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -485,7 +485,9 @@ export class FleetDashboard extends Component {
             return;
         }
         try {
-            await Promise.all([loadCSS(LEAFLET_CSS), loadJS(LEAFLET_JS)]);
+            if (!window.L) {
+                await Promise.all([loadCSS(LEAFLET_CSS), loadJS(LEAFLET_JS)]);
+            }
             if (data.map.vehicles.length > CLUSTER_FROM && !window.L.markerClusterGroup) {
                 await loadJS(CLUSTER_JS);
             }

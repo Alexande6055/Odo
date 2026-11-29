@@ -49,19 +49,27 @@
                     <group>
                         <group string="Qué ocurrió">
                             <field name="incident_type"/>
-                            <field name="severity"/>
+                            <field name="severity" widget="radio" options="{'horizontal': true}"/>
                             <field name="timestamp"/>
                             <field name="delay_minutes"/>
                             <field name="deviation_distance"/>
                         </group>
                         <group string="Dónde ocurrió">
-                            <field name="trip_id"/>
+                            <field name="filter_trip_date" placeholder="Todas las fechas..."/>
+                            <field name="filter_vehicle_id" placeholder="Todos los vehículos..." options="{'no_create': True}"/>
+                            <field name="filter_driver_id" placeholder="Todos los conductores..." options="{'no_create': True}"/>
+                            <field name="trip_id" options="{'no_create': True}" placeholder="Elige un recorrido en curso o terminado..."/>
                             <field name="route_id"/>
                             <field name="vehicle_id"/>
-                            <field name="stop_id"/>
+                            <field name="stop_id" domain="[('route_id', '=', route_id)]" options="{'no_create': True}" placeholder="Parada de la ruta (opcional)..."/>
                             <field name="latitude" optional="show"/>
                             <field name="longitude" optional="show"/>
                         </group>
+                    </group>
+                    <group string="Ubicación en el mapa (clic o arrastra el marcador)">
+                        <div class="w-100" colspan="2">
+                            <widget name="incident_map_picker"/>
+                        </div>
                     </group>
                     <group string="Detalle">
                         <field name="description" nolabel="1" placeholder="Descripción de lo ocurrido..."/>
@@ -109,6 +117,7 @@
                 <filter string="Paradas omitidas" name="filter_missed" domain="[('incident_type', '=', 'missed_stop')]"/>
                 <filter string="Desvíos de ruta" name="filter_deviation" domain="[('incident_type', '=', 'route_deviation')]"/>
                 <filter string="Pérdidas de señal GPS" name="filter_gps" domain="[('incident_type', '=', 'gps_lost')]"/>
+                <filter string="Accidentes y averías" name="filter_accident" domain="[('incident_type', '=', 'accident')]"/>
                 <separator/>
                 <filter string="Severidad alta" name="filter_high" domain="[('severity', '=', 'high')]"/>
                 <group expand="0" string="Agrupar por">

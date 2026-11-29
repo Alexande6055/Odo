@@ -188,10 +188,14 @@
                             <field name="date" attrs="{'readonly': [('state', 'in', ('completed', 'cancelled'))]}"/>
                         </group>
                         <group string="Horario">
-                            <field name="scheduled_start_time" attrs="{'readonly': [('state', 'in', ('completed', 'cancelled'))]}"/>
-                            <field name="scheduled_end_time" attrs="{'readonly': [('state', 'in', ('completed', 'cancelled'))]}"/>
-                            <field name="actual_start_time" attrs="{'readonly': [('state', '=', 'completed')]}"/>
-                            <field name="actual_end_time" attrs="{'readonly': [('state', '=', 'completed')]}"/>
+                            <field name="scheduled_start_hour" widget="float_time" required="1" attrs="{'readonly': [('state', 'in', ('completed', 'cancelled'))]}"/>
+                            <field name="scheduled_end_hour" widget="float_time" required="1" attrs="{'readonly': [('state', 'in', ('completed', 'cancelled'))]}"/>
+                            <field name="actual_start_hour" widget="float_time" attrs="{'readonly': [('state', '=', 'completed')]}"/>
+                            <field name="actual_end_hour" widget="float_time" attrs="{'readonly': [('state', '=', 'completed')]}"/>
+                            <field name="scheduled_start_time" invisible="1"/>
+                            <field name="scheduled_end_time" invisible="1"/>
+                            <field name="actual_start_time" invisible="1"/>
+                            <field name="actual_end_time" invisible="1"/>
                         </group>
                     </group>
 
@@ -204,7 +208,8 @@
                                 <tree editable="bottom" decoration-danger="status == 'missed'">
                                     <field name="sequence" string="#"/>
                                     <field name="name" string="Parada"/>
-                                    <field name="sched_label"/>
+                                    <field name="scheduled_hour" string="Horario previsto" widget="float_time"/>
+                                    <field name="scheduled_time" invisible="1"/>
                                     <field name="arrival_label"/>
                                     <field name="delay_minutes" string="Retraso (min)"/>
                                     <field name="min_distance_meters" string="Dist. mínima (m)" optional="show"/>

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Sistema de Transporte Universitario y Monitoreo Traccar GPS',
-    'version': '16.0.3.1.0',
+    'version': '16.0.3.2.0',
     'summary': 'Gestión de rutas universitarias, paradas, recorridos, detección de incidencias e integración GPS con Traccar',
     'description': """
 Sistema Integral de Transporte y Monitoreo GPS para la Universidad Técnica de Ambato.
@@ -34,10 +34,14 @@ Sistema Integral de Transporte y Monitoreo GPS para la Universidad Técnica de A
             ('before', 'web/static/src/scss/primary_variables.scss', 'fleet_traccar/static/src/scss/primary_variables.scss'),
         ],
         'web.assets_backend': [
+            'fleet_traccar/static/lib/leaflet/leaflet.css',
+            'fleet_traccar/static/lib/leaflet/leaflet.js',
             'fleet_traccar/static/src/scss/ut_theme.scss',
             'fleet_traccar/static/src/dashboard/dashboard.scss',
             'fleet_traccar/static/src/dashboard/dashboard.js',
             'fleet_traccar/static/src/dashboard/dashboard.xml',
+            'fleet_traccar/static/src/js/form_validation_toast.js',
+            'fleet_traccar/static/src/js/incident_map_picker.js',
         ],
     },
     'installable': True,

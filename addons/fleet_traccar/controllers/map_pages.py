@@ -10,7 +10,7 @@ import json
 from odoo import http
 from odoo.http import request
 
-from ..models.ui_helpers import clean_stop_name
+from ..models.ui_helpers import clean_stop_name, local_dt
 
 PAGE = """<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -123,7 +123,7 @@ def _render(data):
 
 def _hm(record, dt):
     from odoo import fields
-    return fields.Datetime.context_timestamp(record, dt).strftime('%d/%m %H:%M') if dt else ''
+    return local_dt(record, dt).strftime('%d/%m %H:%M') if dt else ''
 
 
 def _decimate(points, cap):

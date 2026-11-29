@@ -616,7 +616,7 @@ for trip in completed.filtered(lambda t: t.point_ids and 'falla mecánica' in (t
         'latitude': last.latitude, 'longitude': last.longitude,
         'description': 'El bus quedó inmovilizado antes de completar el recorrido; las paradas restantes no fueron atendidas y se coordinó un bus de reemplazo.'}, {
         'name': 'Falla mecánica reportada por el conductor', 'trip_id': trip.id,
-        'incident_type': 'other', 'severity': 'high', 'timestamp': last.timestamp,
+        'incident_type': 'accident', 'severity': 'high', 'timestamp': last.timestamp,
         'latitude': last.latitude, 'longitude': last.longitude,
         'description': 'Pérdida de potencia y sobrecalentamiento. Unidad enviada a taller para diagnóstico.'}])
 candidates = completed.filtered(lambda t: t.point_ids and t.compliance_status in ('compliant', 'delayed'))

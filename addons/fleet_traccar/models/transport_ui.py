@@ -9,12 +9,12 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 
-from .ui_helpers import clean_stop_name, map_frame_html, stop_line_html, without_compact
+from .ui_helpers import clean_stop_name, local_dt, map_frame_html, stop_line_html, without_compact
 
 
 def _hm(record, dt):
-    """Hora local del usuario (HH:MM) de una fecha UTC de la base."""
-    return fields.Datetime.context_timestamp(record, dt).strftime('%H:%M') if dt else ''
+    """Hora local (HH:MM) de una fecha UTC de la base."""
+    return local_dt(record, dt).strftime('%H:%M') if dt else ''
 
 
 class TransportTripUI(models.Model):

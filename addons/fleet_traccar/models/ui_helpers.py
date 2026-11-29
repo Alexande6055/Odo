@@ -10,6 +10,18 @@ from html import escape
 STATUS_CLASS = {'visited': 'visited', 'delayed': 'delayed', 'missed': 'missed'}
 
 
+def local_dt(record, dt):
+    """Fecha/hora UTC de la base -> hora local aware (zona del usuario o America/Guayaquil)."""
+    import pytz
+    from odoo import fields
+    tz_name = record.env.context.get('tz') or record.env.user.tz or 'America/Guayaquil'
+    try:
+        tz = pytz.timezone(tz_name)
+    except Exception:
+        tz = pytz.timezone('America/Guayaquil')
+    return pytz.utc.localize(fields.Datetime.to_datetime(dt)).astimezone(tz)
+
+
 def stop_line_html(stops, pos=None):
     """Linea de paradas.
 
