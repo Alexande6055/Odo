@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:traccar_client/main.dart';
 import 'package:traccar_client/password_service.dart';
 import 'package:traccar_client/preferences.dart';
 
@@ -13,6 +12,9 @@ import 'geolocation_service.dart';
 import 'l10n/app_localizations.dart';
 import 'settings_screen.dart';
 import 'status_screen.dart';
+import 'ui/ut_theme.dart';
+import 'ui/ut_toast.dart';
+import 'ui/ut_widgets.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -121,18 +123,19 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final currentUrl = Preferences.instance.getString(Preferences.url) ?? Preferences.defaultUrl;
     bool reachable = false;
     final stopwatch = Stopwatch()..start();
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
 
     try {
       final uri = Uri.parse(currentUrl);
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
       final request = await client.getUrl(uri);
       final response = await request.close();
       stopwatch.stop();
       // Any HTTP response means port 5055 is listening and reachable
       reachable = (response.statusCode >= 200 && response.statusCode < 500);
-      client.close();
     } catch (e) {
       reachable = false;
+    } finally {
+      client.close(force: true);
     }
 
     if (!mounted) return;
@@ -143,30 +146,19 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     });
 
     if (showFeedback && mounted) {
-      messengerKey.currentState?.showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Icon(
-                reachable ? Icons.check_circle_outline : Icons.error_outline,
-                color: Colors.white,
-                size: 20,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  reachable
-                      ? 'Conexión exitosa a $currentUrl ($serverResponseTime)'
-                      : 'No se pudo conectar a $currentUrl. Revisa tu VPN Tailscale o el servidor.',
-                ),
-              ),
-            ],
-          ),
-          backgroundColor: reachable ? const Color(0xFF0F6B3A) : Theme.of(context).colorScheme.error,
+      if (reachable) {
+        UtToast.show(
+          'Conexión exitosa a $currentUrl ($serverResponseTime)',
+          tone: UtTone.ok,
           duration: const Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+        );
+      } else {
+        UtToast.show(
+          'No se pudo conectar a $currentUrl. Revisa tu VPN Tailscale o el servidor.',
+          tone: UtTone.bad,
+          duration: const Duration(seconds: 4),
+        );
+      }
     }
   }
 
@@ -183,20 +175,15 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         }
         if (!mounted) return;
         if (!started) {
-          messengerKey.currentState?.showSnackBar(
-            const SnackBar(
-              content: Text('No se pudo iniciar el rastreo. Verifica los permisos de ubicación en segundo plano.'),
-              duration: Duration(seconds: 4),
-              behavior: SnackBarBehavior.floating,
-            ),
+          UtToast.show(
+            'No se pudo iniciar el rastreo. Verifica los permisos de ubicación en segundo plano.',
+            tone: UtTone.bad,
+            duration: const Duration(seconds: 4),
           );
         } else {
-          messengerKey.currentState?.showSnackBar(
-            SnackBar(
-              content: Text('🟢 Rastreo GPS activado. Conectando a ${Preferences.instance.getString(Preferences.url) ?? Preferences.defaultUrl}'),
-              duration: const Duration(seconds: 3),
-              behavior: SnackBarBehavior.floating,
-            ),
+          UtToast.show(
+            'Rastreo activado. Conectando a ${Preferences.instance.getString(Preferences.url) ?? Preferences.defaultUrl}',
+            tone: UtTone.ok,
           );
         }
         setState(() => trackingEnabled = started);
@@ -209,13 +196,7 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         _stopRealtimeStreamTimer();
         if (mounted) {
           setState(() => trackingEnabled = false);
-          messengerKey.currentState?.showSnackBar(
-            const SnackBar(
-              content: Text('Rastreo en pausa.'),
-              duration: Duration(seconds: 2),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
+          UtToast.show('Rastreo en pausa.', duration: const Duration(seconds: 2));
         }
       }
     }
@@ -226,78 +207,64 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       await GeolocationService.tracker.requestPosition();
       if (!mounted) return;
       setState(() => lastPositionSent = DateTime.now());
-      messengerKey.currentState?.showSnackBar(
-        SnackBar(
-          content: Text('📍 Ubicación enviada a ${Preferences.instance.getString(Preferences.url) ?? Preferences.defaultUrl}'),
-          backgroundColor: const Color(0xFF0F6B3A),
-          duration: const Duration(seconds: 3),
-          behavior: SnackBarBehavior.floating,
-        ),
+      UtToast.show(
+        'Ubicación enviada a ${Preferences.instance.getString(Preferences.url) ?? Preferences.defaultUrl}',
+        tone: UtTone.ok,
       );
     } on PlatformException catch (e) {
       if (!mounted) return;
-      messengerKey.currentState?.showSnackBar(
-        SnackBar(
-          content: Text('Error al enviar ubicación: ${e.message ?? e.code}'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      UtToast.show('Error al enviar ubicación: ${e.message ?? e.code}', tone: UtTone.bad);
     }
   }
 
   Future<void> _sendSosAlarm() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 28),
-            SizedBox(width: 8),
-            Text('Alarma SOS'),
-          ],
-        ),
-        content: const Text(
-          '¿Deseas enviar una alarma de emergencia SOS con tu ubicación inmediata al servidor Traccar?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+      builder: (ctx) {
+        final c = UtColors.of(ctx);
+        return AlertDialog(
+          icon: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(color: c.badWeak, shape: BoxShape.circle),
+            child: Icon(Icons.warning_amber_rounded, color: c.badInk, size: 28),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
-              foregroundColor: Colors.white,
+          title: const Text('Alarma SOS'),
+          content: const Text(
+            'Se enviará una alarma de emergencia con tu ubicación actual al servidor de monitoreo.',
+          ),
+          actionsAlignment: MainAxisAlignment.end,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
             ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Enviar Alerta SOS'),
-          ),
-        ],
-      ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: c.badSolid,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Enviar alerta'),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmed == true && mounted) {
       try {
         await GeolocationService.tracker.requestPosition(alarm: 'sos');
         if (!mounted) return;
-        messengerKey.currentState?.showSnackBar(
-          const SnackBar(
-            content: Text('🚨 ¡Alarma SOS enviada al servidor de monitoreo!'),
-            backgroundColor: Colors.red,
-            duration: Duration(seconds: 5),
-            behavior: SnackBarBehavior.floating,
-          ),
+        HapticFeedback.mediumImpact();
+        UtToast.show(
+          'Alarma SOS enviada al servidor de monitoreo.',
+          tone: UtTone.bad,
+          duration: const Duration(seconds: 5),
         );
       } on PlatformException catch (e) {
         if (!mounted) return;
-        messengerKey.currentState?.showSnackBar(
-          SnackBar(
-            content: Text('Error al enviar SOS: ${e.message ?? e.code}'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        UtToast.show('Error al enviar SOS: ${e.message ?? e.code}', tone: UtTone.bad);
       }
     }
   }
@@ -306,13 +273,7 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final id = Preferences.instance.getString(Preferences.id) ?? '';
     await Clipboard.setData(ClipboardData(text: id));
     if (!mounted) return;
-    messengerKey.currentState?.showSnackBar(
-      SnackBar(
-        content: Text('ID $id copiado al portapapeles. Regístralo en Traccar / Odoo Flota.'),
-        duration: const Duration(seconds: 3),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    UtToast.show('ID copiado. Regístralo en Traccar u Odoo Flota.');
   }
 
   Future<void> _resetToDefaultServer() async {
@@ -326,30 +287,36 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   Future<void> _handleFinishShift() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.logout_rounded, color: Colors.orange, size: 26),
-            SizedBox(width: 8),
-            Text('Finalizar Turno'),
+      builder: (ctx) {
+        final c = UtColors.of(ctx);
+        return AlertDialog(
+          icon: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(color: c.warnWeak, shape: BoxShape.circle),
+            child: Icon(Icons.logout_rounded, color: c.warnInk, size: 26),
+          ),
+          title: const Text('Finalizar turno'),
+          content: const Text(
+            'Se detendrá la transmisión de GPS de este bus y se cerrará la sesión del chofer.',
+          ),
+          actionsAlignment: MainAxisAlignment.end,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: c.badSolid,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Finalizar y salir'),
+            ),
           ],
-        ),
-        content: const Text(
-          '¿Estás seguro de finalizar el turno de conducción?\n\n'
-          'Se detendrá la transmisión de GPS de este bus y se cerrará la sesión del chofer.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Finalizar y Salir'),
-          ),
-        ],
-      ),
+        );
+      },
     );
 
     if (confirmed == true && mounted) {
@@ -360,12 +327,7 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       await Preferences.clearDriverSession();
 
       if (!mounted) return;
-      messengerKey.currentState?.showSnackBar(
-        const SnackBar(
-          content: Text('Turno finalizado. Rastreo detenido.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      UtToast.show('Turno finalizado. Rastreo detenido.');
 
       Navigator.pushReplacement(
         context,
@@ -374,711 +336,381 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     }
   }
 
-  Widget _buildDriverShiftCard() {
-    final theme = Theme.of(context);
-    final driverName = Preferences.instance.getString(Preferences.driverName) ?? 'Sin Conductor';
-    final driverCode = Preferences.instance.getString(Preferences.driverCode) ?? '';
-    final busPlate = Preferences.instance.getString(Preferences.busPlate) ?? 'Sin Bus';
-    final busModel = Preferences.instance.getString(Preferences.busModel) ?? '';
-    final routeCode = Preferences.instance.getString(Preferences.routeCode) ?? '';
-    final routeName = Preferences.instance.getString(Preferences.routeName) ?? 'Sin Ruta Asignada';
-    final imei = Preferences.instance.getString(Preferences.id) ?? '';
+  Future<void> _openSettings() async {
+    if (await PasswordService.authenticate(context) && mounted) {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
+      if (mounted) setState(() {});
+    }
+  }
 
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.4), width: 1.5),
+  void _openLogs() {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const StatusScreen()));
+  }
+
+  // ---------------------------------------------------------------- helpers
+
+  String _accuracyLabel(String? key) => switch (key) {
+        'highest' => 'máxima',
+        'high' => 'alta',
+        'low' => 'baja',
+        _ => 'media',
+      };
+
+  String _trackingParams() {
+    final prefs = Preferences.instance;
+    final interval = prefs.getInt(Preferences.interval) ?? 300;
+    final distance = prefs.getInt(Preferences.distance) ?? 75;
+    final parts = <String>[
+      'Cada $interval s',
+      if (distance > 0) 'cada $distance m',
+      'precisión ${_accuracyLabel(prefs.getString(Preferences.accuracy))}',
+      if (prefs.getBool(Preferences.buffer) ?? true) 'con búfer',
+    ];
+    return parts.join(' · ');
+  }
+
+  String? _shiftStartLabel() {
+    final raw = Preferences.instance.getString(Preferences.shiftStartTime);
+    final start = raw == null ? null : DateTime.tryParse(raw);
+    if (start == null) return null;
+    final hh = start.hour.toString().padLeft(2, '0');
+    final mm = start.minute.toString().padLeft(2, '0');
+    return 'desde las $hh:$mm';
+  }
+
+  // --------------------------------------------------------------- sections
+
+  Widget _buildConnectionPill() {
+    if (checkingServer) {
+      return const UtStatusPill(label: 'Verificando', loading: true);
+    }
+    if (serverReachable == true) {
+      return UtStatusPill(
+        label: serverResponseTime == null ? 'En línea' : 'En línea · $serverResponseTime',
+        tone: UtTone.ok,
+      );
+    }
+    if (serverReachable == false) {
+      return const UtStatusPill(label: 'Sin conexión', tone: UtTone.bad);
+    }
+    return const UtStatusPill(label: 'Sin verificar');
+  }
+
+  Widget _buildTrackingPanel() {
+    final c = UtColors.of(context);
+    final theme = Theme.of(context);
+    final live = trackingEnabled;
+
+    return AnimatedContainer(
+      duration: UtMotion.dur(context, UtMotion.state),
+      curve: UtMotion.out,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: live ? c.okWeak : c.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: live ? c.ok.withValues(alpha: 0.5) : c.border,
+          width: live ? 1.5 : 1,
+        ),
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
-              theme.colorScheme.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              UtPulseDot(color: live ? c.ok : c.inkMuted, active: live),
+              const SizedBox(width: 6),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: UtMotion.dur(context, UtMotion.state),
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [...previous, if (current != null) current],
+                  ),
+                  child: Text(
+                    live ? 'Transmitiendo' : 'En pausa',
+                    key: ValueKey<bool>(live),
+                    style: TextStyle(
+                      fontSize: 26,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                      color: live ? c.okInk : c.ink,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: theme.colorScheme.primary,
-                  radius: 20,
-                  child: const Icon(Icons.person_rounded, color: Colors.white, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        driverName,
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        'Conductor Oficial • $driverCode',
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red.shade700,
-                    side: BorderSide(color: Colors.red.shade300),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                  icon: const Icon(Icons.logout_rounded, size: 16),
-                  label: const Text('Salir', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                  onPressed: _handleFinishShift,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.directions_bus_rounded, size: 15, color: theme.colorScheme.primary),
-                            const SizedBox(width: 5),
-                            Text('Unidad / Bus', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          busPlate,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, fontFamily: 'monospace'),
-                        ),
-                        Text(
-                          busModel,
-                          style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'IMEI: $imei',
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontFamily: 'monospace',
-                            color: Colors.green,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.alt_route_rounded, size: 15, color: theme.colorScheme.secondary),
-                            const SizedBox(width: 5),
-                            Text('Ruta Activa', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          routeCode,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                        Text(
-                          routeName,
-                          style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLiveStatusBadge() {
-    if (checkingServer) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 10,
-              height: 10,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            SizedBox(width: 6),
-            Text('Verificando...', style: TextStyle(fontSize: 12)),
-          ],
-        ),
-      );
-    }
-
-    if (serverReachable == true) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: Colors.green.withOpacity(0.15),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.green.withOpacity(0.3)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                color: Colors.green,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 6),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: _SinceText(at: lastPositionSent, live: live),
+          ),
+          const SizedBox(height: 18),
+          UtButton(
+            label: live ? 'Pausar rastreo' : 'Iniciar rastreo',
+            icon: live ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            kind: live ? UtButtonKind.outline : UtButtonKind.primary,
+            onPressed: () => _toggleTracking(!live),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            _trackingParams(),
+            style: UtText.figures(c.inkMuted, size: 13, weight: FontWeight.w500),
+          ),
+          if (Platform.isAndroid) ...[
+            const SizedBox(height: 8),
             Text(
-              'En línea ${serverResponseTime != null ? "($serverResponseTime)" : ""}',
-              style: const TextStyle(
-                color: Colors.green,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
+              AppLocalizations.of(context)!.disclosureMessage,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 11,
+                color: c.inkMuted,
               ),
             ),
           ],
-        ),
-      );
-    }
-
-    if (serverReachable == false) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: Colors.red.withOpacity(0.12),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.red.withOpacity(0.3)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                color: Colors.red,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 6),
-            const Text(
-              'Sin conexión',
-              style: TextStyle(
-                color: Colors.red,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        ],
       ),
-      child: const Text('Sin verificar', style: TextStyle(fontSize: 12)),
     );
   }
 
-  Widget _buildTrackingHeroCard() {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+  Widget _buildShiftCard() {
+    final c = UtColors.of(context);
+    final prefs = Preferences.instance;
+    final driverName = prefs.getString(Preferences.driverName) ?? 'Sin conductor';
+    final driverCode = prefs.getString(Preferences.driverCode) ?? '';
+    final busPlate = prefs.getString(Preferences.busPlate) ?? 'Sin bus';
+    final busModel = prefs.getString(Preferences.busModel) ?? '';
+    final routeCode = prefs.getString(Preferences.routeCode) ?? '';
+    final routeName = prefs.getString(Preferences.routeName) ?? 'Sin ruta asignada';
+    final since = _shiftStartLabel();
 
-    final activeColor = const Color(0xFF1E9E5A); // Verde de estado: rastreo activo (mismo semáforo que Odoo)
-    final activeBg = isDark ? activeColor.withOpacity(0.2) : activeColor.withOpacity(0.1);
-
-    return Card(
-      elevation: 0,
-      color: trackingEnabled ? activeBg : null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(
-          color: trackingEnabled ? activeColor.withOpacity(0.4) : theme.colorScheme.outlineVariant,
-          width: trackingEnabled ? 1.5 : 1,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: trackingEnabled ? activeColor.withOpacity(0.2) : theme.colorScheme.surfaceContainerHighest,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    trackingEnabled ? Icons.sensors_rounded : Icons.location_off_rounded,
-                    color: trackingEnabled ? activeColor : theme.colorScheme.onSurfaceVariant,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        trackingEnabled ? 'TRANSMISIÓN EN VIVO' : 'TRANSMISIÓN EN PAUSA',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: trackingEnabled ? activeColor : theme.colorScheme.onSurface,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        trackingEnabled
-                            ? 'Transmitiendo coordenadas a ${Preferences.instance.getString(Preferences.url) ?? Preferences.defaultUrl}'
-                            : 'Presiona el interruptor para activar el rastreo GPS',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Switch.adaptive(
-                  value: trackingEnabled,
-                  activeColor: activeColor,
-                  activeTrackColor: activeColor.withValues(alpha: 0.5),
-                  onChanged: _toggleTracking,
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _buildParameterChip(
-                  Icons.timer_outlined,
-                  '${Preferences.instance.getInt(Preferences.interval) ?? 300}s',
-                ),
-                _buildParameterChip(
-                  Icons.straighten_outlined,
-                  '${Preferences.instance.getInt(Preferences.distance) ?? 75}m',
-                ),
-                _buildParameterChip(
-                  Icons.gps_fixed_rounded,
-                  'Precisión: ${(Preferences.instance.getString(Preferences.accuracy) ?? 'media').toUpperCase()}',
-                ),
-                _buildParameterChip(
-                  Icons.storage_rounded,
-                  (Preferences.instance.getBool(Preferences.buffer) ?? true) ? 'Buffer Activo' : 'Sin Buffer',
-                ),
-              ],
-            ),
-            if (Platform.isAndroid) ...[
-              const SizedBox(height: 10),
-              Text(
-                AppLocalizations.of(context)!.disclosureMessage,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontSize: 11,
-                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+    return UtCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: c.brandWeak, shape: BoxShape.circle),
+                child: Icon(Icons.person_rounded, color: c.brand, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      driverName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      [
+                        if (driverCode.isNotEmpty) driverCode,
+                        if (since != null) 'turno $since',
+                      ].join(' · '),
+                      style: UtText.figures(c.inkMuted, size: 13, weight: FontWeight.w500),
+                    ),
+                  ],
                 ),
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildParameterChip(IconData icon, String label) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: theme.colorScheme.primary),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 16),
+          Divider(height: 1, color: c.border),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: UtField(
+                  label: 'Bus',
+                  value: busPlate,
+                  caption: busModel,
+                  mono: true,
+                  big: true,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: UtField(
+                  label: 'Ruta',
+                  value: routeCode,
+                  caption: routeName,
+                  big: true,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildServerCard() {
-    final theme = Theme.of(context);
-    final currentUrl = Preferences.instance.getString(Preferences.url) ?? Preferences.defaultUrl;
-    final isCustomUrl = currentUrl != Preferences.defaultUrl;
-
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.dns_rounded, color: theme.colorScheme.primary, size: 22),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Servidor Traccar',
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                _buildLiveStatusBadge(),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.4),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(0.5)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'IP: ${Preferences.defaultServerIp}',
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.secondary.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'Puerto: ${Preferences.defaultServerPort}',
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: theme.colorScheme.secondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'URL de Envío: $currentUrl',
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Protocolo: OsmAnd Client (HTTP)',
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    icon: checkingServer
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.network_check_rounded, size: 18),
-                    label: const Text('Probar Conexión'),
-                    onPressed: checkingServer ? null : () => _checkServerConnection(showFeedback: true),
-                  ),
-                ),
-                if (isCustomUrl) ...[
-                  const SizedBox(width: 8),
-                  FilledButton.tonalIcon(
-                    style: FilledButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    icon: const Icon(Icons.replay_rounded, size: 18),
-                    label: const Text('Usar 100.77.129.90'),
-                    onPressed: _resetToDefaultServer,
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDeviceIdCard() {
-    final theme = Theme.of(context);
-    final id = Preferences.instance.getString(Preferences.id) ?? '';
-
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.directions_car_rounded, color: theme.colorScheme.primary, size: 22),
-                const SizedBox(width: 8),
-                Text(
-                  'Identificador del Dispositivo',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      id,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 2,
-                      ),
-                    ),
-                  ),
-                  FilledButton.tonalIcon(
-                    style: FilledButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    ),
-                    icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: const Text('Copiar'),
-                    onPressed: _copyDeviceId,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Regístralo en el panel web de Traccar (100.77.129.90:8082) o en Odoo Flota para vincular el vehículo.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildQuickActionsGrid() {
-    final theme = Theme.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildQuickActions() {
+    final c = UtColors.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text(
-            'Acciones Rápidas',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+        Expanded(
+          child: _ActionTile(
+            icon: Icons.near_me_rounded,
+            title: 'Enviar ubicación',
+            subtitle: 'Un envío ahora',
+            iconColor: c.brand,
+            iconBg: c.brandWeak,
+            onTap: _sendManualPosition,
           ),
         ),
-        Row(
-          children: [
-            Expanded(
-              child: _buildActionTile(
-                icon: Icons.near_me_rounded,
-                title: 'Enviar Ubicación',
-                subtitle: 'Puntual ahora',
-                color: theme.colorScheme.primary,
-                onTap: _sendManualPosition,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildActionTile(
-                icon: Icons.warning_amber_rounded,
-                title: 'Alarma SOS',
-                subtitle: 'Alerta de emergencia',
-                color: Colors.red.shade700,
-                onTap: _sendSosAlarm,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildActionTile(
-                icon: Icons.receipt_long_rounded,
-                title: 'Ver Registros',
-                subtitle: 'Historial y logs',
-                color: theme.colorScheme.secondary,
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const StatusScreen()));
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildActionTile(
-                icon: Icons.tune_rounded,
-                title: 'Ajustes',
-                subtitle: 'Parámetros y GPS',
-                color: theme.colorScheme.tertiary,
-                onTap: () async {
-                  if (await PasswordService.authenticate(context) && mounted) {
-                    await Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
-                    setState(() {});
-                  }
-                },
-              ),
-            ),
-          ],
+        const SizedBox(width: 12),
+        Expanded(
+          child: _ActionTile(
+            icon: Icons.warning_amber_rounded,
+            title: 'Alarma SOS',
+            subtitle: 'Emergencia',
+            iconColor: c.badInk,
+            iconBg: c.badWeak,
+            borderColor: c.badInk.withValues(alpha: 0.3),
+            onTap: _sendSosAlarm,
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildActionTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    final theme = Theme.of(context);
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildConnectionCard() {
+    final c = UtColors.of(context);
+    final currentUrl = Preferences.instance.getString(Preferences.url) ?? Preferences.defaultUrl;
+    final isCustomUrl = currentUrl != Preferences.defaultUrl;
+    final id = Preferences.instance.getString(Preferences.id) ?? '';
+
+    return UtCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(height: 10),
+              Icon(Icons.dns_rounded, color: c.brand, size: 20),
+              const SizedBox(width: 8),
               Text(
-                title,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+                'Servidor Traccar',
+                style: TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w700),
               ),
-              Text(
-                subtitle,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontSize: 11,
+            ],
+          ),
+          const SizedBox(height: 14),
+          UtField(label: 'URL de envío', value: currentUrl, mono: true),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: UtField(label: 'ID del dispositivo', value: id, mono: true, big: true)),
+              IconButton.filledTonal(
+                tooltip: 'Copiar ID',
+                style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: _copyDeviceId,
+                icon: const Icon(Icons.copy_rounded, size: 20),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Regístralo en Traccar (${Preferences.defaultServerIp}:8082) o en Odoo Flota para vincular el vehículo.',
+            style: TextStyle(color: c.inkMuted, fontSize: 12, height: 1.35),
+          ),
+          const SizedBox(height: 16),
+          UtButton(
+            label: 'Probar conexión',
+            icon: Icons.network_check_rounded,
+            kind: UtButtonKind.outline,
+            loading: checkingServer,
+            onPressed: () => _checkServerConnection(showFeedback: true),
+          ),
+          if (isCustomUrl) ...[
+            const SizedBox(height: 8),
+            UtButton(
+              label: 'Usar servidor por defecto',
+              icon: Icons.replay_rounded,
+              kind: UtButtonKind.tonal,
+              onPressed: _resetToDefaultServer,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMoreGroup() {
+    return UtGroup(
+      title: 'Más',
+      children: [
+        _NavRow(
+          icon: Icons.receipt_long_rounded,
+          title: 'Registros',
+          subtitle: 'Historial de envíos y errores',
+          onTap: _openLogs,
+        ),
+        _NavRow(
+          icon: Icons.tune_rounded,
+          title: 'Ajustes',
+          subtitle: 'Servidor, precisión y avanzados',
+          onTap: _openSettings,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sections = <Widget>[
+      _buildTrackingPanel(),
+      _buildShiftCard(),
+      _buildQuickActions(),
+      _buildConnectionCard(),
+      _buildMoreGroup(),
+      UtButton(
+        label: 'Finalizar turno',
+        icon: Icons.logout_rounded,
+        kind: UtButtonKind.dangerOutline,
+        onPressed: _handleFinishShift,
+      ),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Mi turno'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(child: _buildConnectionPill()),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            _refreshState();
+            await _checkServerConnection(showFeedback: true);
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < sections.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 16),
+                        UtEnter(index: i, child: sections[i]),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -1087,64 +719,152 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+/// "Última posición enviada: hace 12 s", refreshed every second while live.
+class _SinceText extends StatefulWidget {
+  const _SinceText({required this.at, required this.live});
+
+  final DateTime? at;
+  final bool live;
+
+  @override
+  State<_SinceText> createState() => _SinceTextState();
+}
+
+class _SinceTextState extends State<_SinceText> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && widget.live && widget.at != null) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  String _label() {
+    final at = widget.at;
+    if (at == null) {
+      return widget.live ? 'Esperando la primera posición…' : 'Sin envíos en este turno';
+    }
+    final s = DateTime.now().difference(at).inSeconds;
+    if (s < 5) return 'Última posición enviada: ahora';
+    if (s < 60) return 'Última posición enviada: hace $s s';
+    final m = s ~/ 60;
+    if (m < 60) return 'Última posición enviada: hace $m min';
+    return 'Última posición enviada: hace ${m ~/ 60} h';
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [
-            Icon(Icons.gps_fixed_rounded, size: 22),
-            SizedBox(width: 8),
-            Text('Traccar Flota'),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Finalizar Turno',
-            icon: const Icon(Icons.logout_rounded),
-            onPressed: _handleFinishShift,
+    final c = UtColors.of(context);
+    return Text(
+      _label(),
+      style: UtText.figures(c.inkMuted, size: 14, weight: FontWeight.w500),
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.iconColor,
+    required this.iconBg,
+    required this.onTap,
+    this.borderColor,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color iconColor;
+  final Color iconBg;
+  final Color? borderColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = UtColors.of(context);
+    return UtPressable(
+      onTap: onTap,
+      radius: 16,
+      color: c.surface,
+      borderColor: borderColor ?? c.border,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, color: iconColor, size: 22),
           ),
-          IconButton(
-            tooltip: 'Comprobar Servidor',
-            icon: const Icon(Icons.sync_rounded),
-            onPressed: () => _checkServerConnection(showFeedback: true),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            style: TextStyle(color: c.ink, fontSize: 15, fontWeight: FontWeight.w700),
           ),
-          IconButton(
-            tooltip: 'Ajustes',
-            icon: const Icon(Icons.tune_rounded),
-            onPressed: () async {
-              if (await PasswordService.authenticate(context) && mounted) {
-                if (!context.mounted) return;
-                await Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
-                setState(() {});
-              }
-            },
-          ),
+          const SizedBox(height: 2),
+          Text(subtitle, style: TextStyle(color: c.inkMuted, fontSize: 12)),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          _refreshState();
-          await _checkServerConnection(showFeedback: true);
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-          child: Column(
-            children: [
-              _buildDriverShiftCard(),
-              const SizedBox(height: 14),
-              _buildTrackingHeroCard(),
-              const SizedBox(height: 14),
-              _buildServerCard(),
-              const SizedBox(height: 14),
-              _buildDeviceIdCard(),
-              const SizedBox(height: 14),
-              _buildQuickActionsGrid(),
-              const SizedBox(height: 24),
-            ],
-          ),
+    );
+  }
+}
+
+class _NavRow extends StatelessWidget {
+  const _NavRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = UtColors.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(color: c.surfaceAlt, shape: BoxShape.circle),
+              child: Icon(icon, color: c.inkMuted, size: 20),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(color: c.ink, fontSize: 15, fontWeight: FontWeight.w600),
+                  ),
+                  Text(subtitle, style: TextStyle(color: c.inkMuted, fontSize: 12)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: c.inkMuted),
+          ],
         ),
       ),
     );

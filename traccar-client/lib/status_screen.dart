@@ -8,6 +8,7 @@ import 'package:traccar_client_sdk/traccar_client_sdk.dart';
 
 import 'geolocation_service.dart';
 import 'l10n/app_localizations.dart';
+import 'ui/ut_theme.dart';
 
 class StatusScreen extends StatefulWidget {
   const StatusScreen({super.key});
@@ -68,44 +69,94 @@ class _StatusScreenState extends State<StatusScreen> {
     setState(() => _logs = const []);
   }
 
+  /// Highlights lines that look like failures so the driver (or the
+  /// coordinator on the phone) can spot them without reading everything.
+  bool _looksLikeError(String message) {
+    final m = message.toLowerCase();
+    return m.contains('error') || m.contains('fail') || m.contains('exception') || m.contains('denied');
+  }
+
   @override
   Widget build(BuildContext context) {
+    final c = UtColors.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context)!.statusTitle),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar',
+            icon: const Icon(Icons.refresh_rounded),
             onPressed: _refreshLogs,
           ),
           IconButton(
-            icon: const Icon(Icons.share),
+            tooltip: 'Compartir registros',
+            icon: const Icon(Icons.ios_share_rounded),
             onPressed: _shareLogs,
           ),
           IconButton(
-            icon: const Icon(Icons.delete),
+            tooltip: 'Borrar registros',
+            icon: const Icon(Icons.delete_outline_rounded),
             onPressed: _clearLogs,
           ),
         ],
       ),
-      body: ListView.builder(
-        reverse: true,
-        itemCount: _logs.length,
-        itemBuilder: (_, index) {
-          final entry = _logs[index];
-          final t = DateTime.fromMillisecondsSinceEpoch(entry.time);
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            child: Text(
-              '${_displayFormat.format(t)} ${entry.message}',
-              style: const TextStyle(
-                fontSize: 10,
-                fontFamily: 'monospace',
+      body: _logs.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.receipt_long_rounded, size: 40, color: c.borderStrong),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Sin registros todavía',
+                      style: TextStyle(color: c.ink, fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Aquí aparecerán los envíos de posición y los errores.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: c.inkMuted, fontSize: 13),
+                    ),
+                  ],
+                ),
               ),
+            )
+          : ListView.builder(
+              reverse: true,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemCount: _logs.length,
+              itemBuilder: (_, index) {
+                final entry = _logs[index];
+                final t = DateTime.fromMillisecondsSinceEpoch(entry.time);
+                final isError = _looksLikeError(entry.message);
+                return Container(
+                  color: isError ? c.badWeak : null,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _displayFormat.format(t),
+                        style: UtText.mono(c.inkMuted, size: 12, weight: FontWeight.w500),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          entry.message,
+                          style: UtText.mono(
+                            isError ? c.badInk : c.ink,
+                            size: 12,
+                            weight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
 }
