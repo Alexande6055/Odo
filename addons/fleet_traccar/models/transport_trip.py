@@ -611,10 +611,11 @@ class TransportTrip(models.Model):
                     dt = parser.parse(fix_str)
                     dt_odoo = dt.strftime('%Y-%m-%d %H:%M:%S')
 
-                    # Evitar duplicados
+                    # Evitar duplicados (existentes en BD y dentro del mismo lote Traccar)
                     dt_field = fields.Datetime.to_datetime(dt_odoo)
                     if dt_field in existing_timestamps:
                         continue
+                    existing_timestamps.add(dt_field)
 
                     lat = pos.get('latitude', 0.0)
                     lon = pos.get('longitude', 0.0)

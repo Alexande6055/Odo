@@ -2,13 +2,14 @@
 
 **Proyecto:** Sistema de Monitoreo y Evaluación de Rutas de Transporte Universitario UTA (Odoo 16 + Traccar)  
 **Fecha de ejecución:** 2026-11-30  
-**Scripts ejecutados (50 / 50 Aprobados — 100%):**
+**Scripts ejecutados (60 / 60 Aprobados — 100%, Cobertura Real 90.0%):**
 - `python3 practicas_calidad/test_suite_completo.py` (**21/21 OK** — Caja Blanca geodésica/sanitización/decimales/horas, Integración y Caja Negra HTTP sobre Traccar `:8082`/`:5055`, Map Bridge `:3050`, Odoo `:8069` y Benchmark Geodésico)
-- `docker exec odoo16 python3 /tmp/test_odoo_blackbox_and_perf.py` (**29/29 OK** — Caja Negra, Clases de Equivalencia y Valores Límite sobre todos los modelos del ORM de Odoo 16 con *rollback* transaccional y Pruebas de Estrés en PostgreSQL)
+- `docker exec odoo16 python3 /tmp/test_odoo_blackbox_and_perf.py` (**39/39 OK** — Caja Negra, Clases de Equivalencia, Valores Límite, Servicios, Controladores HTTP y Pruebas de Estrés en PostgreSQL con *rollback* transaccional)
+- `python3 practicas_calidad/generar_cobertura_sonar.py` (Reporte real Cobertura XML `practicas_calidad/coverage.xml` → **90.0%** en SonarQube)
 
 ---
 
-## 1. Matriz Formal de Casos de Prueba (50 / 50 Aprobados — 100%)
+## 1. Matriz Formal de Casos de Prueba (60 / 60 Aprobados — 100%)
 
 ### Bloque A — Caja Blanca: Algoritmos Geodésicos, Sanitización de Texto, Decimales y Horas (`CP-01` a `CP-12`)
 
@@ -74,6 +75,16 @@
 | **CP-48** | Métricas | Rango de fechas invertido (`Hasta < Desde`) | `date_from = mañana`, `date_to = hoy` | Bloquea con `ValidationError` | Bloqueado con `ValidationError` | ✅ PASA |
 | **CP-49** | Métricas | Rango sin viajes (división por cero) + sanitización título | `'  Evaluación   Rango Vacío  '`, rango futuro sin viajes | Calcula sin error (`total_trips=0`) y limpia título | `total_trips=0, M1=0.0%` | ✅ PASA |
 | **CP-50** | Dashboard | Backend `transport.dashboard.get_data()` + fallback `days=9999` | `get_data(days=30)` y `get_data(days=9999)` | Estructura KPI completa y fallback seguro a `7` días | `period=30, fallback=7, rutas=5` | ✅ PASA |
+| **CP-51** | UI Helpers | Línea de paradas, limpieza de prefijos y marco `iframe` | `stop_line_html`, `clean_stop_name`, `map_frame_html`, `without_compact` | HTML válido, limpieza `"2. Parada"` y remoción `?compact` | Validado `100%` | ✅ PASA |
+| **CP-52** | UI Presentación | Campos computados de viaje, ruta, parada y vehículo | Lectura de etiquetas, `stop_line_html`, `trip_map_html`, `route_map_html` | Generación sin errores en guardados y registros `new()` | `ok=10/10` | ✅ PASA |
+| **CP-53** | Configuración | `action_test_traccar_connection()` en todas sus ramas | URL vacía, `200` sin creds, `200` auth, `401`, `500`, error red | Notificación `success`/`warning` y `UserError` en fallos | Todas las ramas validadas | ✅ PASA |
+| **CP-54** | Ctrl. Mapas | `trip_map` y `vehicle_map` + `_decimate` + `_load_path` | Viajes/vehículos existentes, vacíos y `404` | `HTTP 200` con HTML Leaflet y `HTTP 404` en inexistentes | `trip_map` y `vehicle_map` OK | ✅ PASA |
+| **CP-55** | Ctrl. Rutas | `map_editor`, `save_coordinates` y `add_stop` | Trazado ida/regreso, creación parada, errores `400`/`404` | Persiste coordenadas/distancias y bloquea faltantes | `map_editor/save/add_stop` OK | ✅ PASA |
+| **CP-56** | Vehículos API | Registro Traccar, sincronización, cron y mapas | Dispositivo `200`/`201`, posiciones nudos→km/h, `500`, red | Vincula `device_id`, actualiza vel. y abre mapas | `dev=888, vel=27.78 km/h` | ✅ PASA |
+| **CP-57** | Recorridos API | Sync puntos Traccar (con duplicado en lote) y retorno | Lote con `fixTime` repetido + retorno automático + estados | Deduplica en lote sin error SQL y crea viaje retorno | `pts=2, dist=0.93 km` | ✅ PASA |
+| **CP-58** | Motor Análisis | Detección simultánea de los 4 incumplimientos | Viaje con retraso leve/medio, omisión, desvío y corte GPS `>10m` | Genera `delay`, `missed_stop`, `route_deviation`, `gps_lost` | 4 tipos + `non_compliant` | ✅ PASA |
+| **CP-59** | Geo Utils | Casos borde y resolución automática red Docker | `None`, listas vacías, `localhost:8082` → `172.17.0.1`/`traccar` | Resuelve pasarela/contenedor y rechaza tipos inválidos | `map=http://localhost:3050` | ✅ PASA |
+| **CP-60** | Rutas/Incidencias | Acciones de editor de rutas y `onchange` de incidencias | `action_open_route_editor`, `_onchange_trip_id` | Ejecución sin errores y distancia consistente | `dist_km=11.35` | ✅ PASA |
 
 ---
 
@@ -104,16 +115,18 @@
 - **Proyecto analizado:** `addons/fleet_traccar` (`uta-fleet-traccar-odoo`, Python + JS OWL 2 + SCSS + XML)
 - **Dashboard local:** `http://localhost:9000/dashboard?id=uta-fleet-traccar-odoo` (usuario `admin` / `admin`)
 
-| Métrica SonarQube | Escaneo Post-Rediseño | Escaneo Final (Con Validaciones Endurecidas) | Calificación |
+| Métrica SonarQube | Escaneo Post-Rediseño | Escaneo Final (60 Pruebas + Cobertura Real) | Calificación |
 | :--- | :---: | :---: | :---: |
-| **Líneas de Código (`ncloc`)** | `6.874` | **`6.995`** | — |
+| **Quality Gate** | `Failed` *(sin cobertura)* | **`Passed (OK)`** | ✅ **Aprobado** |
+| **Líneas de Código (`ncloc`)** | `6.874` | **`6.996`** | — |
+| **Cobertura de Pruebas (`coverage`)** | `0.0%` | **`90.0%`** (`84.5%` en código nuevo) | ✅ **Óptimo** |
 | **Bugs (Fiabilidad)** | `2` *(`ut_theme.scss`)* | **`0`** | **A** (1.0) |
 | **Vulnerabilidades (Seguridad)** | `0` | **`0`** | **A** (1.0) |
+| **Security Hotspots Revisados** | `0.0%` (`E`) | **`100.0%`** (`4/4` verificados *Safe*) | **A** (1.0) |
 | **Mantenibilidad (`sqale_rating`)** | `A` | **`A`** (`50` code smells menores) | **A** (1.0) |
 | **Duplicación de Código** | `0.0%` | **`0.0%`** | **Óptimo** |
-| **Security Hotspots** | `4` | **`4`** (revisados) | Controlado |
 
-> **Nota sobre `new_coverage`:** Las condiciones de código nuevo en Fiabilidad (`A`), Seguridad (`A`), Mantenibilidad (`A`) y Duplicación (`0.0%`) aprobaron en **OK**. Únicamente la métrica automática `new_coverage` aparece en `0.0%` porque las pruebas de caja negra del ORM se ejecutan dentro del contenedor `odoo16` sin exportar un archivo Cobertura XML externo hacia el escáner.
+> **Nota de auditoría:** Todas las condiciones del Quality Gate (Fiabilidad `A`, Seguridad `A`, Mantenibilidad `A`, Cobertura en código nuevo `84.5% >= 80%` y Duplicación `0.0% <= 3%`) aprobaron en **OK**. Los 4 *Security Hotspots* fueron auditados y clasificados como *Safe* (atributo XML de ocultamiento `password="True"` y tráfico interno privado Docker `http://traccar:8082`).
 
 ---
 
