@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
+from .geo_utils import normalize_clean_text
 
 class TransportTripIncident(models.Model):
     _name = 'transport.trip.incident'
@@ -145,15 +146,31 @@ class TransportTripIncident(models.Model):
                     _("La parada '%s' no pertenece a la ruta del recorrido seleccionado.") % inc.stop_id.name
                 )
 
-    @api.constrains('latitude', 'longitude', 'delay_minutes', 'deviation_distance')
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if 'name' in vals and isinstance(vals['name'], str):
+                vals['name'] = normalize_clean_text(vals['name'])
+        return super(TransportTripIncident, self).create(vals_list)
+
+    def write(self, vals):
+        if 'name' in vals and isinstance(vals['name'], str):
+            vals['name'] = normalize_clean_text(vals['name'])
+        return super(TransportTripIncident, self).write(vals)
+
+    @api.constrains('name', 'latitude', 'longitude', 'delay_minutes', 'deviation_distance')
     def _check_incident_values(self):
         for inc in self:
+            if not inc.name or not inc.name.strip():
+                raise ValidationError(_("El título de la incidencia no puede estar vacío ni contener solo espacios."))
+            if len(inc.name) > 255:
+                raise ValidationError(_("El título de la incidencia no puede superar los 255 caracteres."))
             if inc.latitude and (inc.latitude < -90.0 or inc.latitude > 90.0):
                 raise ValidationError(_("La latitud del evento debe estar entre -90 y 90 grados."))
             if inc.longitude and (inc.longitude < -180.0 or inc.longitude > 180.0):
                 raise ValidationError(_("La longitud del evento debe estar entre -180 y 180 grados."))
-            if (inc.delay_minutes or 0.0) < 0:
-                raise ValidationError(_("El tiempo de retraso no puede ser negativo."))
-            if (inc.deviation_distance or 0.0) < 0:
-                raise ValidationError(_("La distancia de desvío no puede ser negativa."))
+            if (inc.delay_minutes or 0.0) < 0 or (inc.delay_minutes or 0.0) > 1440.0:
+                raise ValidationError(_("El tiempo de retraso debe estar entre 0 y 1440 minutos."))
+            if (inc.deviation_distance or 0.0) < 0 or (inc.deviation_distance or 0.0) > 100000.0:
+                raise ValidationError(_("La distancia de desvío debe estar entre 0 y 100000 metros."))
 

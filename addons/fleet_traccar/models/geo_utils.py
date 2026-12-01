@@ -1,8 +1,48 @@
 # -*- coding: utf-8 -*-
 import math
+import re
 
 # Radio medio de la Tierra en metros
 EARTH_RADIUS_METERS = 6371000.0
+
+
+def normalize_clean_text(value):
+    """Elimina espacios al inicio/final y colapsa espacios múltiples internos preservando tildes y mayúsculas."""
+    if value is None or value is False:
+        return value
+    return re.sub(r'\s+', ' ', str(value).strip())
+
+
+def parse_decimal_number(value):
+    """Convierte entradas numéricas aceptando punto (.) o coma (,) decimal y rechaza NaN/Inf o texto inválido."""
+    if isinstance(value, bool):
+        raise ValueError("Valor booleano no es un número válido.")
+    if isinstance(value, (int, float)):
+        num = float(value)
+    elif isinstance(value, str):
+        cleaned = value.strip().replace(',', '.')
+        if not cleaned or cleaned.count('.') > 1:
+            raise ValueError(f"Formato decimal inválido: {value!r}")
+        num = float(cleaned)
+    else:
+        raise ValueError(f"Tipo numérico inválido: {type(value).__name__}")
+    if math.isnan(num) or math.isinf(num):
+        raise ValueError("No se permiten valores NaN o infinitos.")
+    return num
+
+
+def parse_hour_string(value):
+    """Valida estrictamente una hora 'HH:MM' (00:00 a 23:59) rechazando entradas como '54:90' o '23:60'."""
+    if not isinstance(value, str):
+        raise ValueError("La hora debe ser una cadena con formato HH:MM.")
+    match = re.match(r'^(\d{1,2}):(\d{2})$', value.strip())
+    if not match:
+        raise ValueError(f"Formato de hora inválido: {value!r}. Use HH:MM (00:00 a 23:59).")
+    hours = int(match.group(1))
+    minutes = int(match.group(2))
+    if hours < 0 or hours > 23 or minutes < 0 or minutes > 59:
+        raise ValueError(f"Hora fuera de rango: {value!r}. Debe estar entre 00:00 y 23:59.")
+    return round(hours + (minutes / 60.0), 4)
 
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """

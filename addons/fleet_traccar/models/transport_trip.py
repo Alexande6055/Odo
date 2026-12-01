@@ -313,8 +313,11 @@ class TransportTrip(models.Model):
         return round(local_dt.hour + (local_dt.minute / 60.0), 4)
 
     def _date_and_hour_to_utc_datetime(self, trip_date, hour_float):
+        import math
         if not trip_date:
             trip_date = fields.Date.context_today(self)
+        if isinstance(hour_float, bool) or not isinstance(hour_float, (int, float)) or math.isnan(hour_float) or math.isinf(hour_float):
+            raise ValidationError(_("La hora ingresada no es un valor numérico válido (use 00:00 a 23:59)."))
         if hour_float < 0.0 or hour_float >= 24.0:
             raise ValidationError(_("Las horas deben estar en el rango de 00:00 a 23:59."))
         total_minutes = int(round(hour_float * 60))

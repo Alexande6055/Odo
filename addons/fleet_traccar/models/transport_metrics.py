@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 import time
 from odoo import models, fields, api, _
+from odoo.exceptions import ValidationError
+from .geo_utils import normalize_clean_text
 
 class TransportMetricsSummary(models.Model):
     _name = 'transport.metrics.summary'
@@ -34,6 +36,28 @@ class TransportMetricsSummary(models.Model):
 
     # Contadores Generales
     total_trips = fields.Integer(string='Total Recorridos Analizados', readonly=True)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if 'name' in vals and isinstance(vals['name'], str):
+                vals['name'] = normalize_clean_text(vals['name'])
+        return super(TransportMetricsSummary, self).create(vals_list)
+
+    def write(self, vals):
+        if 'name' in vals and isinstance(vals['name'], str):
+            vals['name'] = normalize_clean_text(vals['name'])
+        return super(TransportMetricsSummary, self).write(vals)
+
+    @api.constrains('name', 'date_from', 'date_to')
+    def _check_summary_inputs(self):
+        for rec in self:
+            if not rec.name or not rec.name.strip():
+                raise ValidationError(_("El título del reporte no puede estar vacío ni contener solo espacios."))
+            if len(rec.name) > 255:
+                raise ValidationError(_("El título del reporte no puede superar los 255 caracteres."))
+            if rec.date_from and rec.date_to and rec.date_to < rec.date_from:
+                raise ValidationError(_("La fecha 'Hasta' no puede ser anterior a la fecha 'Desde'."))
     total_points = fields.Integer(string='Total Puntos GPS Analizados', readonly=True)
     total_stops_scheduled = fields.Integer(string='Total Paradas Programadas', readonly=True)
 

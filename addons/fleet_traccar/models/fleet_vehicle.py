@@ -5,6 +5,7 @@ import requests
 from dateutil import parser
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
+from .geo_utils import normalize_clean_text
 
 _logger = logging.getLogger(__name__)
 
@@ -185,10 +186,20 @@ class FleetVehicle(models.Model):
         password = ICP.get_param('fleet_traccar.password') or ''
         return url, user, password
 
+    @api.constrains('license_plate')
+    def _check_license_plate(self):
+        for vehicle in self:
+            if vehicle.license_plate and len(vehicle.license_plate) > 32:
+                raise ValidationError(_("La placa del vehículo no puede superar los 32 caracteres."))
+
     @api.model_create_multi
     def create(self, vals_list):
         registered_state = self.env.ref('fleet.fleet_vehicle_state_registered', raise_if_not_found=False)
         for vals in vals_list:
+            if 'gps_imei' in vals and isinstance(vals['gps_imei'], str):
+                vals['gps_imei'] = vals['gps_imei'].strip()
+            if 'license_plate' in vals and isinstance(vals['license_plate'], str):
+                vals['license_plate'] = normalize_clean_text(vals['license_plate'])
             if registered_state and 'state_id' not in vals:
                 vals['state_id'] = registered_state.id
         vehicles = super(FleetVehicle, self).create(vals_list)
@@ -198,6 +209,10 @@ class FleetVehicle(models.Model):
         return vehicles
 
     def write(self, vals):
+        if 'gps_imei' in vals and isinstance(vals['gps_imei'], str):
+            vals['gps_imei'] = vals['gps_imei'].strip()
+        if 'license_plate' in vals and isinstance(vals['license_plate'], str):
+            vals['license_plate'] = normalize_clean_text(vals['license_plate'])
         res = super(FleetVehicle, self).write(vals)
         if 'gps_imei' in vals:
             for vehicle in self:

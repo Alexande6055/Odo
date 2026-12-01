@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
+from .geo_utils import normalize_clean_text
 
 class TransportRoute(models.Model):
     _name = 'transport.route'
@@ -126,17 +127,47 @@ class TransportRoute(models.Model):
         ('code_unique', 'unique(code)', 'El código de ruta debe ser único.')
     ]
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            for fname in ('name', 'code', 'origin', 'destination', 'origin_return', 'destination_return'):
+                if fname in vals and isinstance(vals[fname], str):
+                    vals[fname] = normalize_clean_text(vals[fname])
+        return super(TransportRoute, self).create(vals_list)
+
+    def write(self, vals):
+        for fname in ('name', 'code', 'origin', 'destination', 'origin_return', 'destination_return'):
+            if fname in vals and isinstance(vals[fname], str):
+                vals[fname] = normalize_clean_text(vals[fname])
+        return super(TransportRoute, self).write(vals)
+
+    @api.constrains('name', 'code')
+    def _check_route_texts(self):
+        for route in self:
+            if not route.name or not route.name.strip():
+                raise ValidationError(_("El nombre de la ruta no puede estar vacío ni contener solo espacios."))
+            if len(route.name) > 255:
+                raise ValidationError(_("El nombre de la ruta no puede superar los 255 caracteres."))
+            if not route.code or not route.code.strip():
+                raise ValidationError(_("El código de la ruta no puede estar vacío ni contener solo espacios."))
+            if len(route.code) > 32:
+                raise ValidationError(_("El código de la ruta no puede superar los 32 caracteres."))
+
     @api.constrains('outbound_distance', 'return_distance', 'estimated_duration', 'return_duration', 'layover_duration', 'allowed_deviation_meters')
     def _check_route_numeric_values(self):
         for route in self:
             if (route.outbound_distance or 0.0) < 0 or (route.return_distance or 0.0) < 0:
                 raise ValidationError(_("Las distancias de la ruta no pueden ser negativas."))
+            if (route.outbound_distance or 0.0) > 500.0 or (route.return_distance or 0.0) > 500.0:
+                raise ValidationError(_("Las distancias de la ruta no pueden superar los 500 km."))
             if (route.estimated_duration or 0.0) <= 0 or (route.return_duration or 0.0) <= 0:
                 raise ValidationError(_("Las duraciones estimadas de ida y retorno deben ser mayores a 0 minutos."))
-            if (route.layover_duration or 0.0) < 0:
-                raise ValidationError(_("El tiempo de espera en cabecera no puede ser negativo."))
-            if (route.allowed_deviation_meters or 0.0) <= 0:
-                raise ValidationError(_("La tolerancia de desvío debe ser mayor a 0 metros."))
+            if (route.estimated_duration or 0.0) > 1440.0 or (route.return_duration or 0.0) > 1440.0:
+                raise ValidationError(_("Las duraciones estimadas no pueden superar los 1440 minutos (24 horas)."))
+            if (route.layover_duration or 0.0) < 0 or (route.layover_duration or 0.0) > 1440.0:
+                raise ValidationError(_("El tiempo de espera en cabecera debe estar entre 0 y 1440 minutos."))
+            if (route.allowed_deviation_meters or 0.0) <= 0 or (route.allowed_deviation_meters or 0.0) > 50000.0:
+                raise ValidationError(_("La tolerancia de desvío debe ser mayor a 0 y no superar los 50000 metros."))
 
     @api.depends('outbound_distance', 'return_distance')
     def _compute_total_distance(self):
@@ -269,17 +300,33 @@ class TransportRouteStop(models.Model):
         ('both', 'Ambos Sentidos')
     ], string='Sentido Parada', default='outbound', required=True)
 
-    @api.constrains('latitude', 'longitude', 'proximity_radius', 'expected_offset_minutes', 'time_tolerance')
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if 'name' in vals and isinstance(vals['name'], str):
+                vals['name'] = normalize_clean_text(vals['name'])
+        return super(TransportRouteStop, self).create(vals_list)
+
+    def write(self, vals):
+        if 'name' in vals and isinstance(vals['name'], str):
+            vals['name'] = normalize_clean_text(vals['name'])
+        return super(TransportRouteStop, self).write(vals)
+
+    @api.constrains('name', 'latitude', 'longitude', 'proximity_radius', 'expected_offset_minutes', 'time_tolerance')
     def _check_stop_values(self):
         for stop in self:
+            if not stop.name or not stop.name.strip():
+                raise ValidationError(_("El nombre de la parada no puede estar vacío ni contener solo espacios."))
+            if len(stop.name) > 255:
+                raise ValidationError(_("El nombre de la parada no puede superar los 255 caracteres."))
             if stop.latitude < -90.0 or stop.latitude > 90.0:
                 raise ValidationError(_("La latitud de la parada '%s' debe estar entre -90 y 90 grados.") % stop.name)
             if stop.longitude < -180.0 or stop.longitude > 180.0:
                 raise ValidationError(_("La longitud de la parada '%s' debe estar entre -180 y 180 grados.") % stop.name)
-            if (stop.proximity_radius or 0.0) <= 0:
-                raise ValidationError(_("El radio de proximidad de la parada '%s' debe ser mayor a 0 metros.") % stop.name)
-            if (stop.expected_offset_minutes or 0) < 0:
-                raise ValidationError(_("El tiempo estimado de llegada (+min) no puede ser negativo."))
-            if (stop.time_tolerance or 0) < 0:
-                raise ValidationError(_("La tolerancia de retraso (min) no puede ser negativa."))
+            if (stop.proximity_radius or 0.0) <= 0 or (stop.proximity_radius or 0.0) > 5000.0:
+                raise ValidationError(_("El radio de proximidad de la parada '%s' debe estar entre 1 y 5000 metros.") % stop.name)
+            if (stop.expected_offset_minutes or 0) < 0 or (stop.expected_offset_minutes or 0) > 1440:
+                raise ValidationError(_("El tiempo estimado de llegada (+min) debe estar entre 0 y 1440 minutos."))
+            if (stop.time_tolerance or 0) < 0 or (stop.time_tolerance or 0) > 120:
+                raise ValidationError(_("La tolerancia de retraso (min) debe estar entre 0 y 120 minutos."))
 

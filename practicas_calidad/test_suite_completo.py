@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-Suite de Pruebas de Caja Blanca (algoritmos geodésicos y reglas)
-y Pruebas de Integración + Rendimiento (100 / 1.000 / 5.000 puntos GPS).
-Compatible con unittest estándar de Python 3 (no requiere pytest).
+Suite Exhaustiva de Pruebas:
+- Bloque A (CP-01 a CP-12): Caja Blanca (geodésica, sanitización de texto, decimales '.' y ',', horas '54:90')
+- Bloque B (CP-13 a CP-20): Integración y Caja Negra HTTP (Traccar :8082/:5055, Map Bridge :3050, Odoo :8069)
+- Bloque C (CP-21): Rendimiento / Estrés geodésico (100 / 1.000 / 5.000 puntos GPS)
+Compatible con unittest estándar de Python 3.
 """
+import base64
 import json
 import os
 import sys
@@ -23,6 +26,9 @@ from geo_utils import (
     is_point_within_radius,
     min_distance_to_path,
     calculate_total_path_distance,
+    normalize_clean_text,
+    parse_decimal_number,
+    parse_hour_string,
 )
 
 HUACHI = (-1.2687, -78.6258)
@@ -33,21 +39,18 @@ REF_ROUTE = [HUACHI, MALL_ANDES, CEVALLOS, INGAHURCO]
 
 
 def generate_gps_points(n):
-    """Genera n coordenadas sintéticas a lo largo del corredor Huachi -> Ingahurco."""
     pts = []
     lat0, lon0 = HUACHI
     lat1, lon1 = INGAHURCO
     denom = max(n - 1, 1)
     for i in range(n):
         frac = i / denom
-        lat = lat0 + (lat1 - lat0) * frac
-        lon = lon0 + (lon1 - lon0) * frac
-        pts.append((round(lat, 6), round(lon, 6)))
+        pts.append((round(lat0 + (lat1 - lat0) * frac, 6), round(lon0 + (lon1 - lon0) * frac, 6)))
     return pts
 
 
-class TestWhiteBoxGeoAndRules(unittest.TestCase):
-    """CP-01 a CP-06: Pruebas de Caja Blanca sobre geo_utils y lógica de incidencias."""
+class TestWhiteBoxGeoTextAndParsing(unittest.TestCase):
+    """CP-01 a CP-12: Caja Blanca de algoritmos geodésicos, sanitización de texto, decimales y horas."""
 
     def test_cp01_haversine_zero_and_symmetry(self):
         self.assertEqual(round(haversine_distance(*HUACHI, *HUACHI), 2), 0.0)
@@ -57,16 +60,13 @@ class TestWhiteBoxGeoAndRules(unittest.TestCase):
         self.assertTrue(2900.0 <= d_ab <= 3500.0)
 
     def test_cp02_geofence_boundary_radius(self):
-        # Punto muy cercano (~15m) dentro de radio 50m
         near = (HUACHI[0] + 0.0001, HUACHI[1] + 0.0001)
         self.assertTrue(is_point_within_radius(near[0], near[1], HUACHI[0], HUACHI[1], 50.0))
-        # Punto fuera (> 3000m)
         self.assertFalse(is_point_within_radius(INGAHURCO[0], INGAHURCO[1], HUACHI[0], HUACHI[1], 50.0))
 
     def test_cp03_min_distance_to_path_on_and_off_route(self):
         self.assertLess(min_distance_to_path(*MALL_ANDES, REF_ROUTE), 1.0)
-        off_route = (-1.2200, -78.6500)
-        self.assertGreater(min_distance_to_path(*off_route, REF_ROUTE), 1000.0)
+        self.assertGreater(min_distance_to_path(-1.2200, -78.6500, REF_ROUTE), 1000.0)
 
     def test_cp04_total_path_distance_accuracy(self):
         total_km = calculate_total_path_distance(REF_ROUTE)
@@ -77,56 +77,108 @@ class TestWhiteBoxGeoAndRules(unittest.TestCase):
             haversine_distance("abc", -78.6, -1.2, -78.6)
 
     def test_cp06_delay_and_missed_stop_rules(self):
-        # Regla de retraso (> 5 min tolerancia)
         self.assertFalse((23 - 20) > 5)
         self.assertTrue((32 - 20) > 5)
-        # Regla de parada omitida (distancia > radio)
         self.assertTrue(120.0 > 50.0)
 
+    def test_cp07_text_whitespace_normalization(self):
+        self.assertEqual(normalize_clean_text("  Nueva ruta"), "Nueva ruta")
+        self.assertEqual(normalize_clean_text("Nueva   ruta"), "Nueva ruta")
+        self.assertEqual(normalize_clean_text("Nueva ruta    "), "Nueva ruta")
+        self.assertEqual(normalize_clean_text("   \t\n   "), "")
 
-class TestRealIntegrationStack(unittest.TestCase):
-    """CP-07 a CP-10: Pruebas de Integración real entre Traccar, Map Bridge y Odoo."""
+    def test_cp08_text_spanish_accents_and_casing_preserved(self):
+        raw = "  Ruta Ñandú — Estación   Álamos Ü (MAÑANA)  "
+        self.assertEqual(normalize_clean_text(raw), "Ruta Ñandú — Estación Álamos Ü (MAÑANA)")
 
-    def _http_status(self, url, timeout=5):
-        req = urllib.request.Request(url, method="GET")
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, resp.read()
+    def test_cp09_decimal_parsing_dot_and_comma(self):
+        self.assertAlmostEqual(parse_decimal_number("5.75"), 5.75)
+        self.assertAlmostEqual(parse_decimal_number("5,75"), 5.75)
+        self.assertAlmostEqual(parse_decimal_number("-12,35"), -12.35)
+        self.assertAlmostEqual(parse_decimal_number(150), 150.0)
 
-    def test_cp07_traccar_api_alive(self):
-        status, body = self._http_status("http://localhost:8082/api/server")
+    def test_cp10_decimal_parsing_rejects_malformed_and_nan(self):
+        for bad in ("12.3.4", "12,3,4", "abc", "", float("nan"), float("inf"), True):
+            with self.assertRaises(ValueError):
+                parse_decimal_number(bad)
+
+    def test_cp11_hour_string_valid_boundaries(self):
+        self.assertEqual(parse_hour_string("00:00"), 0.0)
+        self.assertAlmostEqual(parse_hour_string("08:30"), 8.5, places=4)
+        self.assertAlmostEqual(parse_hour_string("23:59"), 23 + 59 / 60.0, places=3)
+
+    def test_cp12_hour_string_rejects_54_90_and_invalid_formats(self):
+        for bad_hour in ("54:90", "24:00", "23:60", "-1:30", "12:99", "ab:cd", "1234", ""):
+            with self.assertRaises(ValueError):
+                parse_hour_string(bad_hour)
+
+
+class TestRealIntegrationAndHttpBlackBox(unittest.TestCase):
+    """CP-13 a CP-20: Integración real y Caja Negra HTTP (Traccar, Map Bridge y Odoo)."""
+
+    def _http_request(self, url, headers=None, timeout=5):
+        req = urllib.request.Request(url, headers=headers or {}, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.status, resp.read()
+        except urllib.error.HTTPError as e:
+            code = e.code
+            body = e.read()
+            e.close()
+            return code, body
+
+    def test_cp13_traccar_api_server_alive(self):
+        status, body = self._http_request("http://localhost:8082/api/server")
         self.assertEqual(status, 200)
         data = json.loads(body.decode("utf-8", errors="ignore") or "{}")
         self.assertIn("version", data)
 
-    def test_cp08_map_bridge_and_proxy_alive(self):
-        status_ui, _ = self._http_status("http://localhost:3050")
-        self.assertEqual(status_ui, 200)
-        status_proxy, _ = self._http_status("http://localhost:3050/api/server")
-        self.assertEqual(status_proxy, 200)
+    def test_cp14_traccar_api_rejects_invalid_credentials(self):
+        bad_auth = base64.b64encode(b"usuario_invalido@test.com:clave_mala").decode()
+        status, _ = self._http_request(
+            "http://localhost:8082/api/devices",
+            headers={"Authorization": f"Basic {bad_auth}"},
+        )
+        self.assertEqual(status, 401)
 
-    def test_cp09_odoo_web_alive(self):
-        status, _ = self._http_status("http://localhost:8069/web/login")
+    def test_cp15_map_bridge_ui_and_modes(self):
+        for suffix in ("", "/?compact=true", "/?demo=true"):
+            status, body = self._http_request(f"http://localhost:3050{suffix}")
+            self.assertEqual(status, 200)
+            self.assertIn(b"<!doctype html>", body.lower())
+
+    def test_cp16_map_bridge_proxy_to_traccar(self):
+        status_ok, _ = self._http_request("http://localhost:3050/api/server")
+        self.assertEqual(status_ok, 200)
+        status_unauth, _ = self._http_request("http://localhost:3050/api/devices")
+        self.assertEqual(status_unauth, 401)
+
+    def test_cp17_odoo_web_login_alive(self):
+        status, _ = self._http_request("http://localhost:8069/web/login")
         self.assertEqual(status, 200)
 
-    def test_cp10_traccar_osmand_gps_ingestion_port_5055(self):
-        # Envía paquete OsmAnd HTTP al puerto 5055 (protocolo de la App Móvil Traccar Client)
-        url = (
-            "http://localhost:5055/?id=8632940401001"
-            "&lat=-1.2687&lon=-78.6258&speed=12.5&bearing=45"
+    def test_cp18_odoo_route_editor_requires_authentication(self):
+        status, _ = self._http_request("http://localhost:8069/transport/route/map_editor/1")
+        # Redirige o devuelve pantalla de login (200 con formulario login o 303/403)
+        self.assertIn(status, (200, 302, 303, 401, 403))
+
+    def test_cp19_traccar_osmand_gps_ingestion_port_5055(self):
+        status, _ = self._http_request(
+            "http://localhost:5055/?id=8632940401001&lat=-1.2687&lon=-78.6258&speed=12.5"
         )
-        try:
-            status, _ = self._http_status(url)
-            self.assertIn(status, (200, 400))
-        except urllib.error.HTTPError as e:
-            code = e.code
-            e.close()
-            self.assertIn(code, (200, 400))
+        self.assertIn(status, (200, 400))
+
+    def test_cp20_traccar_osmand_rejects_missing_id_or_malformed_coords(self):
+        status_no_id, _ = self._http_request("http://localhost:5055/?lat=-1.26&lon=-78.62")
+        self.assertEqual(status_no_id, 400)
+        status_bad_lat, _ = self._http_request("http://localhost:5055/?id=8632940401001&lat=abc&lon=xyz")
+        self.assertEqual(status_bad_lat, 400)
 
 
 class TestGeoPerformanceBenchmark(unittest.TestCase):
-    """CP-11: Pruebas de Rendimiento y Estrés geodésico con 100, 1.000 y 5.000 puntos GPS."""
+    """CP-21: Benchmark geodésico con 100, 1.000 y 5.000 coordenadas GPS."""
 
-    def test_cp11_geodesic_scaling_100_1000_5000(self):
+    def test_cp21_geodesic_scaling_100_1000_5000(self):
         results = {}
         for count in (100, 1000, 5000):
             pts = generate_gps_points(count)
@@ -141,7 +193,6 @@ class TestGeoPerformanceBenchmark(unittest.TestCase):
                 "deviation_ms": round((t2 - t1) * 1000.0, 2),
                 "max_dev_m": round(max_dev, 2),
             }
-            # Umbral de eficiencia: procesar hasta 5.000 puntos en menos de 1.000 ms
             self.assertLess((t2 - t0) * 1000.0, 1000.0)
         print("\n[BENCHMARK GEODÉSICO]", json.dumps(results))
 
