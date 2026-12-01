@@ -302,6 +302,71 @@ class TransportDashboard(models.AbstractModel):
             })
         return {'routes': routes, 'vehicles': vehicles, 'vehicles_total': total, 'routes_total': n}
 
+    # ------------------------------------------------------------------ graficos
+    @api.model
+    def _charts(self, d_from, d_to, route_id=None):
+        """Series agregadas para los gráficos del panel (pastel, líneas diarias y barras por bus)."""
+        Trip = self.env['transport.trip']
+        Incident = self.env['transport.trip.incident']
+        domain = [('state', '=', 'completed'), ('date', '>=', d_from), ('date', '<=', d_to)]
+        if route_id:
+            domain.append(('route_id', '=', route_id))
+        trips = Trip.search(domain, order='date asc, id asc')
+
+        comp = {'compliant': 0, 'delayed': 0, 'non_compliant': 0}
+        by_day = {}
+        cur_d = d_from
+        while cur_d <= d_to:
+            key = fields.Date.to_string(cur_d)
+            by_day[key] = {
+                'date': key,
+                'label': cur_d.strftime('%d/%m'),
+                'total': 0,
+                'compliant': 0,
+                'delayed': 0,
+                'non_compliant': 0,
+                'incidents': 0,
+            }
+            cur_d += timedelta(days=1)
+
+        by_veh = {}
+        for t in trips:
+            st = t.compliance_status if t.compliance_status in comp else 'non_compliant'
+            comp[st] += 1
+            dkey = fields.Date.to_string(t.date)
+            if dkey in by_day:
+                by_day[dkey]['total'] += 1
+                by_day[dkey][st] += 1
+            plate = (t.vehicle_id.license_plate or t.vehicle_id.name or 'Sin placa')
+            row = by_veh.setdefault(t.vehicle_id.id, {
+                'plate': plate,
+                'compliant': 0,
+                'delayed': 0,
+                'non_compliant': 0,
+                'total': 0,
+            })
+            row[st] += 1
+            row['total'] += 1
+
+        if trips:
+            inc_groups = Incident.read_group(
+                [('trip_id', 'in', trips.ids)],
+                ['trip_id'],
+                ['trip_id'],
+            )
+            inc_by_trip = {g['trip_id'][0]: g['trip_id_count'] for g in inc_groups if g['trip_id']}
+            for t in trips:
+                dkey = fields.Date.to_string(t.date)
+                if dkey in by_day:
+                    by_day[dkey]['incidents'] += inc_by_trip.get(t.id, 0)
+
+        veh_list = sorted(by_veh.values(), key=lambda x: (-x['total'], x['plate']))[:10]
+        return {
+            'compliance': comp,
+            'daily': list(by_day.values()),
+            'by_vehicle': veh_list,
+        }
+
     # ------------------------------------------------------------------ entrada principal
     @api.model
     def get_data(self, days=7, board_date=None, route_id=None, board_limit=BOARD_PAGE, board_filter='all', board_q=''):
@@ -357,5 +422,6 @@ class TransportDashboard(models.AbstractModel):
             'route_id': route_id, 'routes_index': self._routes_index(),
             'incidents': recent,
             'ops': self._ops(d_from, d_to, route_id),
+            'charts': self._charts(d_from, d_to, route_id),
             'map': self._map(route_id, live_index),
         }

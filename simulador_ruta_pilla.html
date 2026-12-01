@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador GPS Traccar — Bus Pilla (UTA-R04)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --brand: #3b82f6;
+      --brand-2: #06b6d4;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 16px;
+      gap: 14px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .header h1 { font-size: 16px; font-weight: 700; }
+    .header p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(59,130,246,0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(59,130,246,0.35);
+      white-space: nowrap;
+    }
+    .pill.live {
+      background: rgba(34,197,94,0.18);
+      color: #86efac;
+      border-color: rgba(34,197,94,0.4);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input[type="text"], input[type="number"], select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--brand); }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button {
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    button:hover { border-color: var(--brand); background: #26354d; }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    button.primary:hover { background: #2563eb; }
+    button.danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.45); color: #fca5a5; }
+    button.warn { background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.45); color: #fcd34d; }
+    button.warn.active { background: var(--warn); color: #111827; border-color: var(--warn); }
+    .range-wrap { display: flex; align-items: center; gap: 8px; }
+    .range-wrap input[type="range"] { flex: 1; accent-color: var(--brand); }
+    .range-val { font-size: 12px; font-weight: 700; min-width: 60px; text-align: right; color: var(--text); }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .stat .k { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .stat .v { font-size: 13px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--brand), var(--brand-2));
+      transition: width 0.2s;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .check-row input { width: 15px; height: 15px; accent-color: var(--brand); }
+    .log {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      height: 150px;
+      overflow-y: auto;
+      color: #cbd5e1;
+    }
+    .log .ok { color: #86efac; }
+    .log .err { color: #fca5a5; }
+    .log .info { color: #93c5fd; }
+    #map { width: 100%; height: 100vh; }
+    .bus-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #fff;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+    }
+    .stop-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      color: #0f172a;
+      border: 3px solid #22c55e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    @media (max-width: 900px) {
+      body { grid-template-columns: 1fr; grid-template-rows: auto 55vh; height: auto; overflow: auto; }
+      aside { height: auto; }
+      #map { height: 55vh; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="header">
+      <div>
+        <h1>Simulador GPS — Bus Pilla</h1>
+        <p>UTA-R04 · Campus Huachi ↔ Sanjaloma Alto (Salasaka)</p>
+      </div>
+      <span id="statusBadge" class="pill">DETENIDO</span>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Configuración Traccar (OsmAnd)</div>
+      <div class="row2">
+        <label>
+          ID Dispositivo (IMEI)
+          <input id="deviceId" type="text" value="8632940404004" />
+        </label>
+        <label>
+          Sentido de Ruta
+          <select id="direction">
+            <option value="outbound">Ida (UTA → Salasaka)</option>
+            <option value="inbound">Regreso (Salasaka → UTA)</option>
+            <option value="roundtrip">Ida + Regreso</option>
+          </select>
+        </label>
+      </div>
+      <div class="row2">
+        <label>
+          URL Servidor Traccar OsmAnd
+          <input id="traccarUrl" type="text" value="http://localhost:5055" />
+        </label>
+        <label>
+          Fecha GPS (timestamp)
+          <select id="dateMode">
+            <option value="today">Hoy (actual)</option>
+            <option value="yesterday" selected>Ayer (-1 día)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Controles de Simulación</div>
+      <label>
+        Velocidad del bus (km/h)
+        <div class="range-wrap">
+          <input id="speedKmh" type="range" min="15" max="90" step="5" value="40" />
+          <span id="speedKmhVal" class="range-val">40 km/h</span>
+        </div>
+      </label>
+      <div class="row2">
+        <label>
+          Intervalo de envío
+          <select id="intervalMs">
+            <option value="1000">Cada 1 seg</option>
+            <option value="2000" selected>Cada 2 seg</option>
+            <option value="3000">Cada 3 seg</option>
+            <option value="5000">Cada 5 seg</option>
+          </select>
+        </label>
+        <label>
+          Aceleración (escala)
+          <select id="timeScale">
+            <option value="1">1x (Tiempo real)</option>
+            <option value="3">3x</option>
+            <option value="6" selected>6x (Demo rápida)</option>
+            <option value="12">12x (Muy rápida)</option>
+          </select>
+        </label>
+      </div>
+      <div class="btns">
+        <button id="btnPlay" class="primary">▶ Iniciar envío</button>
+        <button id="btnPause">⏸ Pausar</button>
+        <button id="btnStep">⏭ Siguiente punto</button>
+        <button id="btnReset" class="danger">↺ Reiniciar</button>
+      </div>
+      <div class="btns">
+        <button id="btnSendNow">📡 Enviar punto actual</button>
+        <button id="btnDeviate" class="warn">⚠ Simular desvío</button>
+      </div>
+      <label class="check-row">
+        <input id="chkClickSend" type="checkbox" />
+        <span>Permitir clic en el mapa para mover y enviar posición manual</span>
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Telemetría en Vivo</div>
+      <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      <div class="stats">
+        <div class="stat"><div class="k">Coordenadas</div><div id="stCoords" class="v">--</div></div>
+        <div class="stat"><div class="k">Progreso / Rumbo</div><div id="stProg" class="v">0% · 0°</div></div>
+        <div class="stat"><div class="k">Parada cercana</div><div id="stStop" class="v">--</div></div>
+        <div class="stat"><div class="k">Paquetes enviados</div><div id="stSent" class="v">0</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="flex:1; min-height: 170px;">
+      <div class="card-title">Registro de Envíos a Traccar</div>
+      <div id="logBox" class="log"></div>
+    </div>
+  </aside>
+
+  <main id="map"></main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Geometría real de calles (OSRM) de la ruta UTA-R04 guardada en Odoo
+    const ROUTE_DATA = {
+      code: "UTA-R04",
+      name: "Ruta Pilla: Universidad Técnica de Ambato - Salasaka",
+      stops: [
+        { name: "1. Salida: Universidad Técnica de Ambato", lat: -1.2693706, lon: -78.6259616, radius: 60.0, seq: 10 },
+        { name: "2. Llegada: Sanjaloma Alto (Salasaka)", lat: -1.3309867, lon: -78.5791931, radius: 60.0, seq: 20 }
+      ],
+      outboundRaw: [[-1.269326,-78.626155],[-1.269293,-78.626147],[-1.268826,-78.626036],[-1.268739,-78.626013],[-1.268663,-78.625992],[-1.268182,-78.625863],[-1.267991,-78.625811],[-1.267758,-78.62575],[-1.26703,-78.625555],[-1.266565,-78.625428],[-1.266334,-78.625345],[-1.266406,-78.624788],[-1.266516,-78.622922],[-1.267017,-78.622844],[-1.267433,-78.622769],[-1.267551,-78.62275],[-1.268135,-78.62265],[-1.268619,-78.622582],[-1.269034,-78.622515],[-1.269181,-78.622507],[-1.269353,-78.622471],[-1.269419,-78.622456],[-1.269466,-78.622432],[-1.269499,-78.622445],[-1.269534,-78.622449],[-1.269568,-78.622442],[-1.269589,-78.622434],[-1.269625,-78.622404],[-1.269647,-78.622364],[-1.269653,-78.622317],[-1.269642,-78.622272],[-1.269632,-78.622254],[-1.26969,-78.622202],[-1.270431,-78.621524],[-1.270731,-78.621205],[-1.270886,-78.62099],[-1.270948,-78.620859],[-1.271023,-78.6207],[-1.271579,-78.619529],[-1.271699,-78.619272],[-1.27191,-78.618901],[-1.272242,-78.618282],[-1.272321,-78.61821],[-1.272377,-78.618151],[-1.272438,-78.618114],[-1.272517,-78.618097],[-1.273195,-78.618036],[-1.273369,-78.618036],[-1.273469,-78.618042],[-1.273676,-78.618185],[-1.273721,-78.618252],[-1.273791,-78.618296],[-1.273865,-78.618308],[-1.273939,-78.618292],[-1.274002,-78.618249],[-1.274044,-78.618187],[-1.27406,-78.618112],[-1.274127,-78.618071],[-1.274209,-78.617981],[-1.274369,-78.617835],[-1.274436,-78.617773],[-1.27445,-78.617695],[-1.274504,-78.617645],[-1.274598,-78.617526],[-1.274668,-78.61747],[-1.274807,-78.617367],[-1.2753,-78.617036],[-1.275726,-78.616755],[-1.275886,-78.616619],[-1.276302,-78.616263],[-1.276689,-78.61591],[-1.277259,-78.61533],[-1.277355,-78.615257],[-1.278168,-78.614456],[-1.278663,-78.613962],[-1.278878,-78.613701],[-1.279197,-78.613286],[-1.279465,-78.61294],[-1.280222,-78.61185],[-1.280316,-78.611719],[-1.28063,-78.611264],[-1.280706,-78.611154],[-1.281201,-78.610537],[-1.281377,-78.610245],[-1.281449,-78.610107],[-1.281495,-78.609991],[-1.281742,-78.609205],[-1.281747,-78.609001],[-1.282229,-78.608873],[-1.283495,-78.608547],[-1.284296,-78.608322],[-1.2845,-78.60825],[-1.284735,-78.608169],[-1.284974,-78.608076],[-1.285252,-78.60795],[-1.285437,-78.607857],[-1.286081,-78.607534],[-1.287293,-78.606925],[-1.28799,-78.606572],[-1.288122,-78.606508],[-1.288513,-78.606308],[-1.288745,-78.606191],[-1.288932,-78.606102],[-1.289019,-78.606063],[-1.289088,-78.606042],[-1.28917,-78.606025],[-1.289329,-78.606002],[-1.28939,-78.606035],[-1.289497,-78.606063],[-1.289608,-78.606059],[-1.289713,-78.606025],[-1.289804,-78.605962],[-1.289858,-78.605901],[-1.289899,-78.605829],[-1.289923,-78.60575],[-1.290052,-78.605619],[-1.290178,-78.605502],[-1.290283,-78.60542],[-1.290423,-78.60534],[-1.290897,-78.605102],[-1.292369,-78.604365],[-1.292927,-78.604114],[-1.293288,-78.603999],[-1.293808,-78.603892],[-1.294296,-78.603839],[-1.29561,-78.603728],[-1.296048,-78.603698],[-1.296164,-78.603686],[-1.296714,-78.603626],[-1.297018,-78.603572],[-1.297196,-78.603541],[-1.297354,-78.603509],[-1.297508,-78.603468],[-1.297702,-78.603409],[-1.297846,-78.603367],[-1.298072,-78.603306],[-1.298817,-78.603082],[-1.29918,-78.60298],[-1.299288,-78.602949],[-1.299307,-78.602944],[-1.299367,-78.602927],[-1.299651,-78.602846],[-1.301317,-78.602387],[-1.302112,-78.602143],[-1.302336,-78.602081],[-1.303487,-78.60176],[-1.304656,-78.601411],[-1.305046,-78.601296],[-1.305182,-78.601253],[-1.305306,-78.601219],[-1.3054,-78.601183],[-1.305538,-78.601132],[-1.305859,-78.601008],[-1.307456,-78.600361],[-1.308915,-78.599769],[-1.309366,-78.599534],[-1.309653,-78.599342],[-1.310047,-78.599044],[-1.311614,-78.597654],[-1.311791,-78.597574],[-1.311957,-78.597526],[-1.312173,-78.59752],[-1.31238,-78.597578],[-1.312446,-78.597617],[-1.312544,-78.597674],[-1.312706,-78.597833],[-1.31319,-78.598312],[-1.313231,-78.59835],[-1.313303,-78.598418],[-1.313414,-78.598522],[-1.313641,-78.598658],[-1.313821,-78.598716],[-1.313962,-78.598735],[-1.314151,-78.598731],[-1.314333,-78.5987],[-1.314511,-78.598626],[-1.315682,-78.598035],[-1.315848,-78.597945],[-1.315985,-78.59785],[-1.316079,-78.597761],[-1.316161,-78.597674],[-1.316301,-78.597482],[-1.316401,-78.597255],[-1.316485,-78.59694],[-1.316509,-78.59672],[-1.316612,-78.595864],[-1.316668,-78.595593],[-1.316733,-78.595404],[-1.316839,-78.595215],[-1.316998,-78.595037],[-1.317188,-78.594893],[-1.317464,-78.594748],[-1.319062,-78.593912],[-1.319293,-78.593852],[-1.319511,-78.593853],[-1.319685,-78.593896],[-1.319835,-78.593967],[-1.319981,-78.594096],[-1.320994,-78.595225],[-1.321143,-78.595386],[-1.321305,-78.595516],[-1.3215,-78.595614],[-1.321677,-78.595689],[-1.321942,-78.59576],[-1.323118,-78.595897],[-1.323565,-78.595888],[-1.323986,-78.595839],[-1.325716,-78.5955],[-1.325883,-78.595451],[-1.326036,-78.595393],[-1.326096,-78.595353],[-1.326208,-78.595277],[-1.326463,-78.595042],[-1.326698,-78.594782],[-1.326811,-78.594493],[-1.326886,-78.594178],[-1.326905,-78.593917],[-1.326865,-78.593649],[-1.326729,-78.593265],[-1.326663,-78.593136],[-1.326599,-78.592978],[-1.3265,-78.592735],[-1.326506,-78.592714],[-1.326679,-78.592658],[-1.326733,-78.59264],[-1.327149,-78.59253],[-1.329772,-78.592031],[-1.329938,-78.591999],[-1.330072,-78.591974],[-1.331031,-78.591792],[-1.333269,-78.591441],[-1.334284,-78.591173],[-1.334114,-78.590268],[-1.334057,-78.589875],[-1.333918,-78.588901],[-1.33362,-78.587587],[-1.333191,-78.586203],[-1.332826,-78.585033],[-1.33272,-78.584702],[-1.331781,-78.58264],[-1.331325,-78.581781],[-1.33076,-78.580817],[-1.330633,-78.58054],[-1.330267,-78.579744],[-1.330251,-78.579703],[-1.330172,-78.579472]],
+      returnRaw: [[-1.330172,-78.579472],[-1.330251,-78.579703],[-1.330267,-78.579744],[-1.330633,-78.58054],[-1.33076,-78.580817],[-1.331325,-78.581781],[-1.331781,-78.58264],[-1.33272,-78.584702],[-1.332826,-78.585033],[-1.333191,-78.586203],[-1.33362,-78.587587],[-1.333918,-78.588901],[-1.334057,-78.589875],[-1.334114,-78.590268],[-1.334284,-78.591173],[-1.333269,-78.591441],[-1.331031,-78.591792],[-1.330072,-78.591974],[-1.329938,-78.591999],[-1.329772,-78.592031],[-1.327149,-78.59253],[-1.326718,-78.592533],[-1.326432,-78.59252],[-1.326387,-78.592498],[-1.326337,-78.592489],[-1.326287,-78.592494],[-1.32624,-78.592512],[-1.326191,-78.592552],[-1.326159,-78.592606],[-1.326148,-78.592668],[-1.326158,-78.59273],[-1.326178,-78.592771],[-1.326208,-78.592806],[-1.326246,-78.592832],[-1.326289,-78.592848],[-1.326335,-78.592853],[-1.326473,-78.593039],[-1.326571,-78.593175],[-1.32668,-78.593401],[-1.326746,-78.593586],[-1.326805,-78.593884],[-1.326788,-78.594148],[-1.326726,-78.594447],[-1.326669,-78.594618],[-1.326575,-78.59479],[-1.326431,-78.594959],[-1.32624,-78.595128],[-1.325988,-78.595309],[-1.325849,-78.595367],[-1.325689,-78.595412],[-1.324096,-78.59573],[-1.323552,-78.595803],[-1.323245,-78.595813],[-1.32236,-78.595728],[-1.321922,-78.595672],[-1.321589,-78.595561],[-1.321378,-78.595461],[-1.321206,-78.595316],[-1.320097,-78.594076],[-1.319935,-78.59392],[-1.319719,-78.5938],[-1.319495,-78.593763],[-1.319287,-78.593763],[-1.319044,-78.593818],[-1.317116,-78.594822],[-1.316916,-78.594985],[-1.316826,-78.595083],[-1.316666,-78.595338],[-1.316571,-78.595614],[-1.316526,-78.595841],[-1.316408,-78.596711],[-1.316396,-78.596797],[-1.316354,-78.597074],[-1.316304,-78.597256],[-1.316231,-78.597415],[-1.316085,-78.597604],[-1.315977,-78.597719],[-1.315839,-78.597835],[-1.315684,-78.597926],[-1.314461,-78.59854],[-1.314269,-78.598611],[-1.314105,-78.598638],[-1.313948,-78.59864],[-1.3138,-78.598616],[-1.313653,-78.598565],[-1.313466,-78.598443],[-1.313298,-78.598293],[-1.313267,-78.59826],[-1.31266,-78.597629],[-1.312498,-78.597524],[-1.312373,-78.597468],[-1.312234,-78.597428],[-1.312079,-78.597415],[-1.311916,-78.597433],[-1.311768,-78.597474],[-1.311579,-78.59757],[-1.311089,-78.597983],[-1.309804,-78.599131],[-1.309619,-78.599256],[-1.309322,-78.599434],[-1.30909,-78.599573],[-1.308458,-78.599855],[-1.307703,-78.600161],[-1.306734,-78.600553],[-1.306647,-78.600588],[-1.306465,-78.600662],[-1.305439,-78.60106],[-1.305367,-78.601086],[-1.305128,-78.601158],[-1.304996,-78.601197],[-1.304776,-78.601277],[-1.304634,-78.601322],[-1.303834,-78.601576],[-1.303388,-78.60169],[-1.303119,-78.601775],[-1.302261,-78.602019],[-1.30207,-78.602072],[-1.301794,-78.602152],[-1.301307,-78.602285],[-1.299284,-78.602882],[-1.299154,-78.602919],[-1.297431,-78.603415],[-1.297339,-78.603438],[-1.297225,-78.603459],[-1.297029,-78.603491],[-1.296966,-78.603499],[-1.296808,-78.60352],[-1.296687,-78.603536],[-1.296104,-78.603613],[-1.29598,-78.603624],[-1.295243,-78.603685],[-1.293966,-78.603792],[-1.29377,-78.603822],[-1.293386,-78.603893],[-1.29305,-78.603995],[-1.292791,-78.604093],[-1.292543,-78.604206],[-1.291224,-78.604863],[-1.291067,-78.60494],[-1.290514,-78.605181],[-1.290323,-78.605256],[-1.290215,-78.605284],[-1.290041,-78.605306],[-1.289913,-78.605315],[-1.289659,-78.605303],[-1.289577,-78.605287],[-1.289494,-78.605288],[-1.289414,-78.605306],[-1.289338,-78.605341],[-1.289265,-78.605399],[-1.289207,-78.605473],[-1.289168,-78.605558],[-1.289151,-78.60565],[-1.289153,-78.605674],[-1.289043,-78.60581],[-1.288969,-78.605902],[-1.288896,-78.605967],[-1.288774,-78.606054],[-1.288337,-78.60629],[-1.287538,-78.606695],[-1.287061,-78.606953],[-1.286195,-78.607407],[-1.285654,-78.607652],[-1.285228,-78.607855],[-1.285006,-78.607953],[-1.284848,-78.608024],[-1.28469,-78.608079],[-1.28443,-78.608171],[-1.284224,-78.608243],[-1.283851,-78.608353],[-1.281711,-78.608904],[-1.28142,-78.60897],[-1.280323,-78.609253],[-1.279054,-78.609615],[-1.277978,-78.609927],[-1.277398,-78.610107],[-1.277307,-78.610138],[-1.275516,-78.610686],[-1.274985,-78.610847],[-1.2748,-78.610904],[-1.27375,-78.611198],[-1.273495,-78.611263],[-1.272974,-78.611354],[-1.272121,-78.611485],[-1.271947,-78.6115],[-1.271614,-78.611548],[-1.27108,-78.611519],[-1.271001,-78.611507],[-1.270952,-78.611479],[-1.270897,-78.611465],[-1.270833,-78.611467],[-1.270772,-78.611488],[-1.270721,-78.611525],[-1.270679,-78.611582],[-1.270658,-78.61165],[-1.270659,-78.61172],[-1.270684,-78.611787],[-1.270729,-78.611842],[-1.270761,-78.611865],[-1.270797,-78.611882],[-1.271003,-78.6121],[-1.271104,-78.612257],[-1.271167,-78.612461],[-1.271257,-78.612863],[-1.271519,-78.614032],[-1.271836,-78.615463],[-1.271922,-78.615843],[-1.271957,-78.616002],[-1.271963,-78.616033],[-1.27206,-78.616476],[-1.272114,-78.616651],[-1.272213,-78.616865],[-1.272248,-78.616927],[-1.272284,-78.61699],[-1.27234,-78.617059],[-1.272438,-78.617168],[-1.272477,-78.617202],[-1.272714,-78.617413],[-1.273335,-78.61793],[-1.273268,-78.61794],[-1.273179,-78.617954],[-1.272648,-78.618008],[-1.272433,-78.618039],[-1.272356,-78.618072],[-1.272293,-78.618137],[-1.272202,-78.61826],[-1.271714,-78.619083],[-1.271572,-78.619365],[-1.271515,-78.61949],[-1.271055,-78.620461],[-1.270967,-78.620655],[-1.270896,-78.620811],[-1.270768,-78.621027],[-1.270555,-78.621267],[-1.270414,-78.621394],[-1.269631,-78.6221],[-1.269529,-78.6222],[-1.269489,-78.622206],[-1.269454,-78.622225],[-1.269424,-78.622258],[-1.269407,-78.622299],[-1.269405,-78.622338],[-1.269415,-78.622375],[-1.269436,-78.622408],[-1.269466,-78.622432],[-1.269499,-78.622445],[-1.269534,-78.622449],[-1.269568,-78.622442],[-1.269589,-78.622434],[-1.269958,-78.622418],[-1.270749,-78.622296],[-1.270913,-78.622255],[-1.271041,-78.622216],[-1.270907,-78.623292],[-1.270841,-78.623748],[-1.270834,-78.623799],[-1.270807,-78.623984],[-1.270761,-78.624306],[-1.270613,-78.625264],[-1.270533,-78.625784],[-1.270427,-78.626412],[-1.269901,-78.626289],[-1.269326,-78.626155]]
+    };
+
+    // Anclar el inicio y fin a las coordenadas exactas de las paradas para garantizar detección de proximidad
+    const outboundPath = [
+      [ROUTE_DATA.stops[0].lat, ROUTE_DATA.stops[0].lon],
+      ...ROUTE_DATA.outboundRaw,
+      [ROUTE_DATA.stops[1].lat, ROUTE_DATA.stops[1].lon]
+    ];
+    const inboundPath = [
+      [ROUTE_DATA.stops[1].lat, ROUTE_DATA.stops[1].lon],
+      ...ROUTE_DATA.returnRaw,
+      [ROUTE_DATA.stops[0].lat, ROUTE_DATA.stops[0].lon]
+    ];
+
+    // Utilidades geodésicas
+    const R_EARTH = 6371000;
+    function toRad(d) { return d * Math.PI / 180; }
+    function toDeg(r) { return r * 180 / Math.PI; }
+
+    function haversineMeters(a, b) {
+      const dLat = toRad(b[0] - a[0]);
+      const dLon = toRad(b[1] - a[1]);
+      const s1 = Math.sin(dLat / 2), s2 = Math.sin(dLon / 2);
+      const h = s1 * s1 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * s2 * s2;
+      return 2 * R_EARTH * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    }
+
+    function calcBearing(a, b) {
+      const lat1 = toRad(a[0]), lat2 = toRad(b[0]);
+      const dLon = toRad(b[1] - a[1]);
+      const y = Math.sin(dLon) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    function buildCumulativePath(pts) {
+      const cum = [0];
+      for (let i = 0; i < pts.length - 1; i++) {
+        cum.push(cum[i] + haversineMeters(pts[i], pts[i + 1]));
+      }
+      return { pts, cum, total: cum[cum.length - 1] };
+    }
+
+    function samplePathAt(pathObj, distMeters) {
+      const { pts, cum, total } = pathObj;
+      const d = Math.max(0, Math.min(distMeters, total));
+      let lo = 0, hi = cum.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (cum[mid] <= d) lo = mid; else hi = mid;
+      }
+      const seg = (cum[hi] - cum[lo]) || 1e-9;
+      const t = (d - cum[lo]) / seg;
+      const a = pts[lo], b = pts[hi];
+      const lat = a[0] + (b[0] - a[0]) * t;
+      const lon = a[1] + (b[1] - a[1]) * t;
+      const bearing = calcBearing(a, b);
+      return { lat, lon, bearing };
+    }
+
+    // Mapa Leaflet
+    const map = L.map('map').setView([-1.298, -78.603], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    const outLine = L.polyline(outboundPath, { color: '#3b82f6', weight: 5, opacity: 0.8 }).addTo(map);
+    const retLine = L.polyline(inboundPath, { color: '#06b6d4', weight: 4, opacity: 0.75, dashArray: '8,6' }).addTo(map);
+    const trailLine = L.polyline([], { color: '#22c55e', weight: 4, opacity: 0.95 }).addTo(map);
+
+    ROUTE_DATA.stops.forEach((s, idx) => {
+      L.circle([s.lat, s.lon], { radius: s.radius, color: '#22c55e', fillColor: '#22c55e', fillOpacity: 0.14, weight: 1.5 }).addTo(map);
+      L.marker([s.lat, s.lon], {
+        icon: L.divIcon({ className: 'stop-icon', html: String(idx + 1), iconSize: [24, 24], iconAnchor: [12, 12] })
+      }).bindPopup(`<b>${s.name}</b><br>Lat: ${s.lat}, Lon: ${s.lon}<br>Radio: ${s.radius} m`).addTo(map);
+    });
+
+    map.fitBounds(outLine.getBounds(), { padding: [35, 35] });
+
+    const busMarker = L.marker(outboundPath[0], {
+      icon: L.divIcon({ className: 'bus-icon', html: '🚌', iconSize: [30, 30], iconAnchor: [15, 15] })
+    }).addTo(map);
+
+    // Estado del simulador
+    let activePath = buildCumulativePath(outboundPath);
+    let currentDist = 0;
+    let currentPos = samplePathAt(activePath, 0);
+    let timer = null;
+    let sentCount = 0;
+    let deviateActive = false;
+
+    const elDeviceId = document.getElementById('deviceId');
+    const elDirection = document.getElementById('direction');
+    const elTraccarUrl = document.getElementById('traccarUrl');
+    const elDateMode = document.getElementById('dateMode');
+    const elSpeedKmh = document.getElementById('speedKmh');
+    const elSpeedVal = document.getElementById('speedKmhVal');
+    const elInterval = document.getElementById('intervalMs');
+    const elTimeScale = document.getElementById('timeScale');
+    const elBadge = document.getElementById('statusBadge');
+    const elProgFill = document.getElementById('progressFill');
+    const elStCoords = document.getElementById('stCoords');
+    const elStProg = document.getElementById('stProg');
+    const elStStop = document.getElementById('stStop');
+    const elStSent = document.getElementById('stSent');
+    const elLog = document.getElementById('logBox');
+    const elClickSend = document.getElementById('chkClickSend');
+    const btnDeviate = document.getElementById('btnDeviate');
+
+    function logMsg(text, cls = 'info') {
+      const time = new Date().toLocaleTimeString('es-EC', { hour12: false });
+      const div = document.createElement('div');
+      div.className = cls;
+      div.textContent = `[${time}] ${text}`;
+      elLog.prepend(div);
+      while (elLog.children.length > 120) elLog.removeChild(elLog.lastChild);
+    }
+
+    function rebuildPath() {
+      const mode = elDirection.value;
+      if (mode === 'outbound') activePath = buildCumulativePath(outboundPath);
+      else if (mode === 'inbound') activePath = buildCumulativePath(inboundPath);
+      else activePath = buildCumulativePath([...outboundPath, ...inboundPath]);
+      currentDist = 0;
+      currentPos = samplePathAt(activePath, 0);
+      trailLine.setLatLngs([]);
+      updateUI();
+    }
+
+    function getEffectiveCoords() {
+      let { lat, lon, bearing } = currentPos;
+      if (deviateActive) {
+        // Desvío lateral de ~220 metros hacia el este/oeste según rumbo
+        const rad = toRad(bearing + 90);
+        const offsetM = 220;
+        lat += (offsetM * Math.cos(rad)) / 110574;
+        lon += (offsetM * Math.sin(rad)) / (111320 * Math.cos(toRad(lat)));
+      }
+      return { lat, lon, bearing };
+    }
+
+    function updateUI() {
+      const { lat, lon, bearing } = getEffectiveCoords();
+      busMarker.setLatLng([lat, lon]);
+      const pct = Math.min(100, (currentDist / activePath.total) * 100);
+      elProgFill.style.width = pct.toFixed(1) + '%';
+      elStCoords.textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+      elStProg.textContent = `${pct.toFixed(1)}% · ${Math.round(bearing)}°`;
+      elStSent.textContent = String(sentCount);
+
+      let nearest = ROUTE_DATA.stops[0];
+      let minD = Infinity;
+      for (const s of ROUTE_DATA.stops) {
+        const d = haversineMeters([lat, lon], [s.lat, s.lon]);
+        if (d < minD) { minD = d; nearest = s; }
+      }
+      elStStop.textContent = `${minD < 1000 ? Math.round(minD) + ' m' : (minD / 1000).toFixed(2) + ' km'} (${nearest.seq === 10 ? 'UTA' : 'Salasaka'})`;
+    }
+
+    async function sendToTraccar(lat, lon, speedKmh, bearing) {
+      const base = elTraccarUrl.value.trim().replace(/\/+$/, '');
+      const id = elDeviceId.value.trim();
+      if (!base || !id) {
+        logMsg('Falta URL de Traccar o ID del dispositivo.', 'err');
+        return;
+      }
+      const speedKnots = (speedKmh / 1.852).toFixed(2);
+      const offsetSec = elDateMode.value === 'yesterday' ? 86400 : 0;
+      const ts = Math.floor(Date.now() / 1000) - offsetSec;
+      const tsLabel = new Date(ts * 1000).toLocaleString('es-EC', { hour12: false });
+      const params = new URLSearchParams({
+        id,
+        lat: lat.toFixed(7),
+        lon: lon.toFixed(7),
+        timestamp: String(ts),
+        speed: speedKnots,
+        bearing: bearing.toFixed(1),
+        altitude: '2620',
+        accuracy: '5',
+        batt: '92'
+      });
+      const url = `${base}/?${params.toString()}`;
+      try {
+        await fetch(url, { method: 'GET', mode: 'no-cors', cache: 'no-cache' });
+        sentCount += 1;
+        trailLine.addLatLng([lat, lon]);
+        updateUI();
+        logMsg(`OK #${sentCount} → id=${id} (${lat.toFixed(5)}, ${lon.toFixed(5)}) ${speedKmh} km/h [${tsLabel}]`, 'ok');
+      } catch (err) {
+        logMsg(`Error enviando a ${base}: ${err.message}`, 'err');
+      }
+    }
+
+    function advanceAndSend() {
+      const speedKmh = Number(elSpeedKmh.value);
+      const intervalMs = Number(elInterval.value);
+      const scale = Number(elTimeScale.value);
+      const stepMeters = (speedKmh / 3.6) * (intervalMs / 1000) * scale;
+
+      const { lat, lon, bearing } = getEffectiveCoords();
+      sendToTraccar(lat, lon, speedKmh, bearing);
+
+      if (currentDist >= activePath.total) {
+        stopSimulation();
+        logMsg('Recorrido finalizado en destino.', 'info');
+        return;
+      }
+      currentDist = Math.min(activePath.total, currentDist + stepMeters);
+      currentPos = samplePathAt(activePath, currentDist);
+      updateUI();
+    }
+
+    function startSimulation() {
+      if (timer) return;
+      const intervalMs = Number(elInterval.value);
+      elBadge.textContent = 'ENVIANDO';
+      elBadge.classList.add('live');
+      logMsg(`Simulación iniciada (${elDirection.options[elDirection.selectedIndex].text}, ${elSpeedKmh.value} km/h, ${elTimeScale.value}x).`, 'info');
+      advanceAndSend();
+      timer = setInterval(advanceAndSend, intervalMs);
+    }
+
+    function stopSimulation() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      elBadge.textContent = 'DETENIDO';
+      elBadge.classList.remove('live');
+    }
+
+    // Eventos UI
+    elSpeedKmh.addEventListener('input', () => {
+      elSpeedVal.textContent = `${elSpeedKmh.value} km/h`;
+    });
+    elDirection.addEventListener('change', () => {
+      stopSimulation();
+      rebuildPath();
+    });
+    elInterval.addEventListener('change', () => {
+      if (timer) {
+        stopSimulation();
+        startSimulation();
+      }
+    });
+
+    document.getElementById('btnPlay').addEventListener('click', startSimulation);
+    document.getElementById('btnPause').addEventListener('click', () => {
+      stopSimulation();
+      logMsg('Simulación pausada.', 'info');
+    });
+    document.getElementById('btnStep').addEventListener('click', () => {
+      stopSimulation();
+      advanceAndSend();
+    });
+    document.getElementById('btnReset').addEventListener('click', () => {
+      stopSimulation();
+      sentCount = 0;
+      rebuildPath();
+      logMsg('Simulador reiniciado al punto de partida.', 'info');
+    });
+    document.getElementById('btnSendNow').addEventListener('click', () => {
+      const { lat, lon, bearing } = getEffectiveCoords();
+      sendToTraccar(lat, lon, Number(elSpeedKmh.value), bearing);
+    });
+    btnDeviate.addEventListener('click', () => {
+      deviateActive = !deviateActive;
+      btnDeviate.classList.toggle('active', deviateActive);
+      btnDeviate.textContent = deviateActive ? '⚠ Desvío ACTIVO (+220 m)' : '⚠ Simular desvío';
+      updateUI();
+      logMsg(deviateActive ? 'Desvío lateral de +220 m ACTIVADO.' : 'Desvío lateral desactivado (vuelve a ruta).', 'info');
+    });
+
+    map.on('click', (e) => {
+      if (!elClickSend.checked) return;
+      currentPos = { lat: e.latlng.lat, lon: e.latlng.lng, bearing: currentPos.bearing };
+      updateUI();
+      sendToTraccar(e.latlng.lat, e.latlng.lng, Number(elSpeedKmh.value), currentPos.bearing);
+    });
+
+    // Inicializar
+    rebuildPath();
+    logMsg('Listo. Dispositivo Traccar: 8632940404004 | Ruta: UTA-R04 (Ida 11.36 km / Regreso 11.87 km).', 'info');
+  </script>
+</body>
+</html>

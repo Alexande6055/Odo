@@ -7,6 +7,7 @@ import { Component, onMounted, onPatched, onWillUnmount, useExternalListener, us
 
 const LEAFLET_CSS = "/fleet_traccar/static/lib/leaflet/leaflet.css";
 const LEAFLET_JS = "/fleet_traccar/static/lib/leaflet/leaflet.js";
+const CHART_JS = "/web/static/lib/Chart/Chart.js";
 const CLUSTER_JS = "https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js";
 const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const REFRESH_MS = 30000;
@@ -36,6 +37,9 @@ export class FleetDashboard extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.mapRef = useRef("map");
+        this.chartPieRef = useRef("chartPie");
+        this.chartBarRef = useRef("chartBar");
+        this.chartLineRef = useRef("chartLine");
         this.routeMenuRef = useRef("routeMenu");
         this.routeInputRef = useRef("routeInput");
         this.state = useState({
@@ -45,6 +49,8 @@ export class FleetDashboard extends Component {
         });
         this.map = null;
         this.layers = {};
+        this.charts = {};
+        this._chartSig = "";
         this.timer = null;
         this.searchTimer = null;
         this._drawn = { sig: "" };
@@ -62,11 +68,13 @@ export class FleetDashboard extends Component {
         onPatched(() => {
             if (this.state.data) {
                 this.renderMap();
+                this.renderCharts();
             }
         });
         onWillUnmount(() => {
             clearInterval(this.timer);
             clearTimeout(this.searchTimer);
+            this._destroyCharts();
             if (this.map) {
                 this.map.remove();
                 this.map = null;
@@ -589,6 +597,158 @@ export class FleetDashboard extends Component {
         }
         if (cluster) {
             group.addTo(this.layers.vehicles);
+        }
+    }
+
+    // ------------------------------------------------------------ graficos Chart.js v2.9.4
+    _destroyCharts() {
+        for (const key of Object.keys(this.charts)) {
+            if (this.charts[key]) {
+                this.charts[key].destroy();
+                this.charts[key] = null;
+            }
+        }
+    }
+
+    async renderCharts() {
+        const data = this.state.data;
+        const chartsData = data && data.charts;
+        if (!chartsData) {
+            return;
+        }
+        const sig = JSON.stringify({
+            p: data.period,
+            r: data.route_id,
+            c: chartsData,
+            hasPie: Boolean(this.chartPieRef.el),
+            hasBar: Boolean(this.chartBarRef.el),
+            hasLine: Boolean(this.chartLineRef.el),
+        });
+        if (this._chartSig === sig) {
+            return;
+        }
+        try {
+            if (!window.Chart) {
+                await loadJS(CHART_JS);
+            }
+        } catch (e) {
+            console.warn("No se pudo cargar Chart.js:", e);
+            return;
+        }
+        const Chart = window.Chart;
+        if (!Chart) {
+            return;
+        }
+        this._chartSig = sig;
+        this._destroyCharts();
+
+        const comp = chartsData.compliance || {};
+        if (this.chartPieRef.el && data.service && data.service.trips) {
+            this.charts.pie = new Chart(this.chartPieRef.el.getContext("2d"), {
+                type: "doughnut",
+                data: {
+                    labels: ["Puntual", "Con retraso", "Incumplido"],
+                    datasets: [{
+                        data: [comp.compliant || 0, comp.delayed || 0, comp.non_compliant || 0],
+                        backgroundColor: ["#1e9e5a", "#e69d24", "#d64545"],
+                        borderColor: "#ffffff",
+                        borderWidth: 2,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutoutPercentage: 58,
+                    legend: { position: "bottom", labels: { boxWidth: 12, padding: 14, fontColor: "#2b3644" } },
+                    tooltips: {
+                        callbacks: {
+                            label: (item, d) => {
+                                const vals = d.datasets[0].data;
+                                const total = vals.reduce((a, b) => a + b, 0) || 1;
+                                const val = vals[item.index] || 0;
+                                return ` ${d.labels[item.index]}: ${val} (${Math.round((val * 100) / total)}%)`;
+                            },
+                        },
+                    },
+                },
+            });
+        }
+
+        const vehs = chartsData.by_vehicle || [];
+        if (this.chartBarRef.el && vehs.length) {
+            this.charts.bar = new Chart(this.chartBarRef.el.getContext("2d"), {
+                type: "bar",
+                data: {
+                    labels: vehs.map((v) => v.plate),
+                    datasets: [
+                        { label: "Puntual", data: vehs.map((v) => v.compliant), backgroundColor: "#1e9e5a" },
+                        { label: "Con retraso", data: vehs.map((v) => v.delayed), backgroundColor: "#e69d24" },
+                        { label: "Incumplido", data: vehs.map((v) => v.non_compliant), backgroundColor: "#d64545" },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    legend: { position: "bottom", labels: { boxWidth: 12, padding: 14, fontColor: "#2b3644" } },
+                    scales: {
+                        xAxes: [{ stacked: true, gridLines: { display: false } }],
+                        yAxes: [{ stacked: true, ticks: { beginAtZero: true, precision: 0 } }],
+                    },
+                },
+            });
+        }
+
+        const daily = chartsData.daily || [];
+        if (this.chartLineRef.el && daily.length) {
+            this.charts.line = new Chart(this.chartLineRef.el.getContext("2d"), {
+                type: "line",
+                data: {
+                    labels: daily.map((d) => d.label),
+                    datasets: [
+                        {
+                            label: "Total recorridos",
+                            data: daily.map((d) => d.total),
+                            borderColor: "#1b4f9c",
+                            backgroundColor: "rgba(27, 79, 156, 0.10)",
+                            borderWidth: 2.5,
+                            pointRadius: 3.5,
+                            fill: true,
+                            lineTension: 0.25,
+                        },
+                        {
+                            label: "Puntuales",
+                            data: daily.map((d) => d.compliant),
+                            borderColor: "#1e9e5a",
+                            backgroundColor: "transparent",
+                            borderWidth: 2.5,
+                            pointRadius: 3.5,
+                            fill: false,
+                            lineTension: 0.25,
+                        },
+                        {
+                            label: "Incidencias",
+                            data: daily.map((d) => d.incidents),
+                            borderColor: "#d64545",
+                            backgroundColor: "transparent",
+                            borderDash: [5, 4],
+                            borderWidth: 2,
+                            pointRadius: 3,
+                            fill: false,
+                            lineTension: 0.25,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    legend: { position: "bottom", labels: { boxWidth: 12, padding: 14, fontColor: "#2b3644" } },
+                    tooltips: { mode: "index", intersect: false },
+                    scales: {
+                        xAxes: [{ gridLines: { display: false } }],
+                        yAxes: [{ ticks: { beginAtZero: true, precision: 0 } }],
+                    },
+                },
+            });
         }
     }
 }

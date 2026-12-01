@@ -77,10 +77,6 @@
                         </div>
                     </div>
                 </div>
-
-                <div t-if="state.data and state.data.simulated" class="ut-rail__note">
-                    <i class="fa fa-flask fa-fw"/> Datos de demostración simulados
-                </div>
             </aside>
 
             <!-- ============================ Contenido ============================ -->
@@ -202,85 +198,28 @@
                         </div>
                     </section>
 
-                    <!-- ------------------- Mapa y buses en curso ------------------- -->
-                    <div class="ut-split ut-rise" style="--i: 3">
-                        <section class="ut-card ut-mapcard" aria-label="Mapa de rutas y buses">
-                            <div class="ut-card__head">
-                                <h2 class="ut-h3">Rutas y buses en Ambato</h2>
-                                <div class="ut-legend">
-                                    <t t-if="state.data.map.routes_total &lt;= 6">
-                                        <t t-foreach="state.data.map.routes" t-as="r" t-key="r.id">
-                                            <button type="button" class="ut-legend__item" t-on-click="() => this.setRoute(r.id)" t-att-title="r.name">
-                                                <span class="ut-legend__swatch" t-attf-style="background: #{r.color}"/> <t t-esc="r.code"/>
-                                            </button>
-                                        </t>
+                    <!-- ------------------- Mapa de rutas y buses ------------------- -->
+                    <section class="ut-card ut-mapcard ut-rise" style="--i: 3" aria-label="Mapa de rutas y buses">
+                        <div class="ut-card__head">
+                            <h2 class="ut-h3">Rutas y buses en Ambato</h2>
+                            <div class="ut-legend">
+                                <t t-if="state.data.map.routes_total &lt;= 6">
+                                    <t t-foreach="state.data.map.routes" t-as="r" t-key="r.id">
+                                        <button type="button" class="ut-legend__item" t-on-click="() => this.setRoute(r.id)" t-att-title="r.name">
+                                            <span class="ut-legend__swatch" t-attf-style="background: #{r.color}"/> <t t-esc="r.code"/>
+                                        </button>
                                     </t>
-                                    <span class="ut-legend__info" t-else="">
-                                        <t t-if="selectedRoute">Ruta <strong t-esc="selectedRoute.code"/> resaltada</t>
-                                        <t t-else=""><t t-esc="state.data.map.routes_total"/> rutas · toca una línea para filtrar</t>
-                                        · <t t-esc="state.data.map.vehicles_total"/> <t t-esc="plural(state.data.map.vehicles_total, 'bus', 'buses')"/>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="ut-map" t-ref="map"/>
-                            <p class="ut-map__error" t-if="state.mapError">No se pudo cargar el mapa. Revisa la conexión a internet.</p>
-                        </section>
-
-                        <section class="ut-card ut-live" aria-label="Buses en curso">
-                            <div class="ut-card__head">
-                                <h2 class="ut-h3">Buses en curso</h2>
-                                <div class="ut-live__chips">
-                                    <span class="ut-chip ut-chip--live" t-if="state.data.live_total"><t t-esc="state.data.live_total"/> <t t-esc="plural(state.data.live_total, 'activo', 'activos')"/></span>
-                                    <span class="ut-chip ut-chip--warn" t-if="state.data.live_delayed"><i class="fa fa-clock-o"/> <t t-esc="state.data.live_delayed"/> con retraso</span>
-                                </div>
-                            </div>
-                            <div class="ut-live__list">
-                                <div t-if="!state.data.live.length" class="ut-empty ut-empty--inline">
-                                    <i class="fa fa-bus"/>
-                                    <p>No hay buses en curso. Los recorridos iniciados aparecen aquí con su avance por paradas.</p>
-                                </div>
-                                <t t-foreach="state.data.live" t-as="l" t-key="l.id">
-                                    <article class="ut-lv" t-att-class="{ 'is-selected': state.selectedLive === l.id }">
-                                        <div class="ut-lv__top">
-                                            <button type="button" class="ut-lv__id" t-on-click="() => this.focusLive(l)" title="Ver en el mapa">
-                                                <strong t-esc="l.vehicle"/>
-                                                <span><t t-esc="l.route_code"/> · <t t-esc="l.direction === 'inbound' ? 'Regreso' : 'Ida'"/></span>
-                                            </button>
-                                            <span class="ut-chip" t-att-class="l.delay > 0 ? 'ut-chip--warn' : 'ut-chip--ok'">
-                                                <i class="fa" t-att-class="l.delay > 0 ? 'fa-clock-o' : 'fa-check-circle'"/>
-                                                <t t-if="l.delay > 0">+<t t-esc="num(l.delay)"/> min</t>
-                                                <t t-else="">A tiempo</t>
-                                            </span>
-                                        </div>
-                                        <div class="ut-line ut-line--has-bus" t-attf-style="--n: #{l.stops.length}; --pos: #{l.pos}">
-                                            <div class="ut-line__scroll">
-                                                <div class="ut-line__inner">
-                                                    <span class="ut-line__bus"><i class="fa fa-bus"/></span>
-                                                    <ol class="ut-line__track">
-                                                        <t t-foreach="l.stops" t-as="s" t-key="s.id">
-                                                            <li class="ut-st" t-att-class="'ut-st--' + stopClass(l, s_index)">
-                                                                <span class="ut-st__dot"/>
-                                                                <span class="ut-st__name" t-esc="stopName(s)"/>
-                                                                <span class="ut-st__meta" t-esc="stopMeta(s)"/>
-                                                            </li>
-                                                        </t>
-                                                    </ol>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="ut-lv__foot">
-                                            <span><t t-esc="liveSummary(l)"/></span>
-                                            <button type="button" class="ut-link" t-on-click="() => this.openRecord('transport.trip', l.id)">Abrir recorrido</button>
-                                        </div>
-                                    </article>
                                 </t>
+                                <span class="ut-legend__info" t-else="">
+                                    <t t-if="selectedRoute">Ruta <strong t-esc="selectedRoute.code"/> resaltada</t>
+                                    <t t-else=""><t t-esc="state.data.map.routes_total"/> rutas · toca una línea para filtrar</t>
+                                    · <t t-esc="state.data.map.vehicles_total"/> <t t-esc="plural(state.data.map.vehicles_total, 'bus', 'buses')"/>
+                                </span>
                             </div>
-                            <div class="ut-live__foot" t-if="state.data.live_total > state.data.live.length">
-                                <span>Se muestran los <t t-esc="state.data.live.length"/> con más retraso.</span>
-                                <button type="button" class="ut-link" t-on-click="openLiveTrips">Ver los <t t-esc="state.data.live_total"/> en curso</button>
-                            </div>
-                        </section>
-                    </div>
+                        </div>
+                        <div class="ut-map" t-ref="map"/>
+                        <p class="ut-map__error" t-if="state.mapError">No se pudo cargar el mapa. Revisa la conexión a internet.</p>
+                    </section>
 
                     <!-- ------------------- Pizarra de recorridos ------------------- -->
                     <section class="ut-card ut-boardcard ut-rise" style="--i: 4" aria-label="Recorridos del día">
@@ -375,8 +314,59 @@
                         </div>
                     </section>
 
+                    <!-- ------------------- Graficos analiticos ------------------- -->
+                    <section class="ut-charts ut-rise" style="--i: 5" aria-label="Gráficos analíticos del periodo">
+                        <article class="ut-card ut-chartcard">
+                            <div class="ut-card__head">
+                                <div>
+                                    <h2 class="ut-h3">Cumplimiento de recorridos</h2>
+                                    <span class="ut-chart__sub">Distribución porcentual (pastel)</span>
+                                </div>
+                            </div>
+                            <div class="ut-chartbox" t-if="state.data.service.trips">
+                                <canvas t-ref="chartPie"/>
+                            </div>
+                            <div class="ut-empty ut-empty--inline" t-else="">
+                                <i class="fa fa-pie-chart"/>
+                                <p>Sin recorridos completados en el periodo.</p>
+                            </div>
+                        </article>
+
+                        <article class="ut-card ut-chartcard">
+                            <div class="ut-card__head">
+                                <div>
+                                    <h2 class="ut-h3">Desempeño por bus</h2>
+                                    <span class="ut-chart__sub">Comparativa de recorridos (barras)</span>
+                                </div>
+                            </div>
+                            <div class="ut-chartbox" t-if="state.data.charts and state.data.charts.by_vehicle.length">
+                                <canvas t-ref="chartBar"/>
+                            </div>
+                            <div class="ut-empty ut-empty--inline" t-else="">
+                                <i class="fa fa-bar-chart"/>
+                                <p>Sin recorridos completados por bus.</p>
+                            </div>
+                        </article>
+
+                        <article class="ut-card ut-chartcard ut-chartcard--wide">
+                            <div class="ut-card__head">
+                                <div>
+                                    <h2 class="ut-h3">Tendencia diaria del periodo</h2>
+                                    <span class="ut-chart__sub">Recorridos puntuales, con retraso e incidencias (líneas)</span>
+                                </div>
+                            </div>
+                            <div class="ut-chartbox ut-chartbox--tall" t-if="state.data.charts and state.data.charts.daily.length">
+                                <canvas t-ref="chartLine"/>
+                            </div>
+                            <div class="ut-empty ut-empty--inline" t-else="">
+                                <i class="fa fa-line-chart"/>
+                                <p>Sin datos diarios en el periodo.</p>
+                            </div>
+                        </article>
+                    </section>
+
                     <!-- ------------------- Operacion del periodo ------------------- -->
-                    <section class="ut-card ut-rise" style="--i: 5" aria-label="Operación del periodo">
+                    <section class="ut-card ut-rise" style="--i: 6" aria-label="Operación del periodo">
                         <t t-set="ops" t-value="state.data.ops"/>
                         <div class="ut-card__head">
                             <h2 class="ut-h3">Operación del periodo</h2>
